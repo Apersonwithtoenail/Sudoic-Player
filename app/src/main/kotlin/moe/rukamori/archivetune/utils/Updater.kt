@@ -74,7 +74,7 @@ object Updater {
                 }
 
     private val canDownloadUpdatesDirectly: Boolean
-        get() = BuildConfig.DISTRIBUTION == "gms"
+        get() = BuildConfig.DISTRIBUTION == "gms" || BuildConfig.DISTRIBUTION == "foss"
 
     private val artifactPrefix: String
         get() =
