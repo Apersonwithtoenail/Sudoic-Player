@@ -14,7 +14,7 @@ object SplashSlots {
     const val SHAPE_BOLT = "bolt"
     const val SHAPE_CROSS = "cross"
     const val SHAPE_LOGO = "logo"
-    const val SHAPE_YUMA = "yuma"
+    const val SHAPE_YUMA = "sudoic"
 
     var customVectorPath: android.graphics.Path? = null
     var vectorVersion: Int by mutableStateOf(0)

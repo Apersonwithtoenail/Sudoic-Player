@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Original work by MuwMix
+ * Sudoic (2026) | Original work by MuwMix
  * GPL-3.0 License | Contributors: see git history
  */
 
@@ -190,7 +190,7 @@ fun BoxScope.GlobalDialogsHost(
                             }
                         } else {
                             Updater.getLatestDownloadUrl().ifBlank {
-                                "https://github.com/MuwMx/YumaPlayer/releases/latest"
+                                "https://github.com/MuwMx/Sudoic/releases/latest"
                             }
                         }
                     try {

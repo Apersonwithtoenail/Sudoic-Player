@@ -327,14 +327,14 @@
     <string name="storage_folder_selected_restart">Folder penyimpanan disimpan. Aplikasi akan dimulai ulang dalam 3 detik.</string>
     <string name="storage_folder_invalid">Pilih folder yang valid.</string>
     <string name="storage_folder_unsupported">Folder ini tidak dapat digunakan oleh cache media berbasis file.</string>
-    <string name="storage_folder_not_writable">YumaPlayer tidak dapat menulis file cache di folder ini.</string>
+    <string name="storage_folder_not_writable">Sudoic tidak dapat menulis file cache di folder ini.</string>
     <string name="storage_cache_cleared">Cache dihapus.</string>
     <string name="storage_cache_clear_failed">Cache tidak dapat dihapus. Periksa akses kartu SD.</string>
     <string name="storage_clear_song_cache_progress">Menghapus cache lagu...%1$d%%</string>
     <string name="storage_clear_downloads_progress">Menghapus unduhan...%1$d%%</string>
     <string name="storage_clear_image_cache_progress">Menghapus cache gambar...%1$d%%</string>
     <string name="storage_clear_canvas_cache_progress">Menghapus cache canvas...%1$d%%</string>
-    <string name="storage_cache_clear_warning">Biarkan YumaPlayer tetap terbuka selama file cache dihapus.</string>
+    <string name="storage_cache_clear_warning">Biarkan Sudoic tetap terbuka selama file cache dihapus.</string>
     <string name="storage_size_ratio">%1$s / %2$s</string>
     <string name="sensitivity_percentage">%1$d%%</string>
     <string name="clear_song_cache_dialog">Apakah Anda yakin ingin menghapus semua lagu yang tersimpan di cache?</string>
@@ -403,8 +403,8 @@
     <string name="player_stream_client_android_vr_desc">Streaming langsung tanpa dekripsi signature sehingga kecepatannya maksimum. Cocok untuk sebagian besar pengguna.</string>
     <string name="player_stream_client_web_remix">Web Remix</string>
     <string name="player_stream_client_web_remix_desc">Dukungan format yang lebih luas dengan mengorbankan kecepatan. Dekripsi signature JavaScript menyebabkan penundaan awal sekitar 5–10 detik.</string>
-    <string name="player_stream_client_archivetune_extractor">YumaPlayer Extractor</string>
-    <string name="player_stream_client_archivetune_extractor_desc">Menggunakan extractor backend YumaPlayer untuk stream pemutaran. Disarankan memilih Audio Berkualitas Tinggi Otomatis.</string>
+    <string name="player_stream_client_archivetune_extractor">Sudoic Extractor</string>
+    <string name="player_stream_client_archivetune_extractor_desc">Menggunakan extractor backend Sudoic untuk stream pemutaran. Disarankan memilih Audio Berkualitas Tinggi Otomatis.</string>
     <string name="settings_section_player_content">Pemutar &amp; Konten</string>
     <string name="settings_appearance_subtitle">Tema, tata letak, dan gaya visual</string>
     <string name="settings_playback_title">Pemutaran</string>
@@ -572,7 +572,7 @@
     <string name="about_position_lead_dev">Certified Weeb</string>
     <string name="about_position_developers">Developer | Tim</string>
     <string name="about_position_mo_agamy">Framework Dasar | Metrolist</string>
-    <string name="about_position_zion_huang">Pembuat InnerTune · Fondasi untuk Metrolist, YumaPlayer, dan fork lainnya</string>
+    <string name="about_position_zion_huang">Pembuat InnerTune · Fondasi untuk Metrolist, Sudoic, dan fork lainnya</string>
     <string name="about_content_desc_github">GitHub</string>
     <string name="about_content_desc_website">Situs Web</string>
     <string name="about_content_desc_discord">Discord</string>

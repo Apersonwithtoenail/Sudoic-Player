@@ -1,6 +1,6 @@
 /*
- * YumaPlayer (2026) | Original work by MuwMix
- * https://github.com/MuwMx/YumaPlayer
+ * Sudoic (2026) | Original work by MuwMix
+ * https://github.com/MuwMx/Sudoic
  * GPL-3.0 License | Contributors: see git history
  */
 

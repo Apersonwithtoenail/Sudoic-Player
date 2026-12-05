@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Modified work by MuwMix
+ * Sudoic (2026) | Modified work by MuwMix
  * ArchiveTune (2026) | Original work by © Rukamori
  * GPL-3.0 License | Contributors: see git history
  */
@@ -10,7 +10,10 @@ package moe.rukamori.archivetune.ui.utils
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -40,6 +43,7 @@ data class DownloadProgressToolbarState(
     val progress: Float,
     val paused: Boolean,
     val canPause: Boolean,
+    val speedText: String = "",
 )
 
 @Composable
@@ -104,6 +108,24 @@ fun DownloadProgressFloatingToolbar(
                     style = MaterialTheme.typography.labelSmall,
                     color = colorScheme.onSurface,
                     textAlign = TextAlign.Center,
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f, fill = false),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = if (state.speedText.isNotBlank()) state.speedText else stringResource(R.string.downloading),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colorScheme.onSurface,
+                    maxLines = 1,
+                )
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.widthIn(min = 96.dp, max = 140.dp).fillMaxWidth(),
+                    color = colorScheme.primary,
+                    trackColor = colorScheme.outlineVariant,
                 )
             }
 

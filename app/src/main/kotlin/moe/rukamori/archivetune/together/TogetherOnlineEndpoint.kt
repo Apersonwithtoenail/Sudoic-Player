@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Modified work by MuwMix
+ * Sudoic (2026) | Modified work by MuwMix
  * ArchiveTune (2026) | Original work by © Rukamori
  * GPL-3.0 License | Contributors: see git history
  */
@@ -21,7 +21,7 @@ import java.util.concurrent.TimeUnit
 
 object TogetherOnlineEndpoint {
     private const val EndpointSourceUrl =
-        "https://raw.githubusercontent.com/MuwMx/YumaPlayer/refs/heads/dev/ArchiveTuneKoiverseServer.txt" // TODO: legacy server file not yet migrated; falls back to cached value if 404
+        "https://raw.githubusercontent.com/MuwMx/Sudoic/refs/heads/dev/ArchiveTuneKoiverseServer.txt" // TODO: legacy server file not yet migrated; falls back to cached value if 404
 
     private const val CacheTtlMs: Long = 6 * 60 * 60 * 1000L
 

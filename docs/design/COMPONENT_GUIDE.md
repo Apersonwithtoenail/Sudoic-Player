@@ -1,6 +1,6 @@
-# Yuma UI Kit Component Guide
+# Sudoic UI Kit Component Guide
 
-This guide defines the standard workflow and technical requirements for building, documenting, and testing UI components in the Yuma Design System (YDS 2.1).
+This guide defines the standard workflow and technical requirements for building, documenting, and testing UI components in the Sudoic Design System (YDS 2.1).
 
 ---
 
@@ -23,7 +23,7 @@ When creating a new UI Kit component (located under `ui/component/`), follow thi
 ## 2. Component Design Principles
 
 ### 2.1 Pure Statelessness
-All Yuma UI components must be 100% stateless:
+All Sudoic UI components must be 100% stateless:
 - **No Internal Business State:** Accept immutable state models or primitives (`title: String`, `isSelected: Boolean`).
 - **Callback Hoisting:** Emit user interactions via lambda parameters (`onClick: () -> Unit`).
 - **No Repositories or ViewModels:** Components must never reference ViewModels, UseCases, or data sources.
@@ -102,7 +102,7 @@ private fun YumaSegmentedItemPreview() {
 Place usage examples in component documentation or sample code blocks showing state binding.
 
 ### Step 6: Register in the Component Inventory
-Yuma UI Kit (`designsystem/.../ui/component/`) currently provides, beyond the preference family
+Sudoic UI Kit (`designsystem/.../ui/component/`) currently provides, beyond the preference family
 (`PreferenceGroup`, `PreferenceEntry`, `SwitchPreference`, `EditTextPreference`, `SliderPreference`,
 `NumberPickerPreference` in `Preference.kt`): `YumaMorphingHeader` (scroll-linked `lerp3` header morph),
 `FloatingNavigationToolbar` with internal `FluidTabsContainer`, `GlassScaffold`, `ExpressivePullToRefreshBox`,

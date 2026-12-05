@@ -51,7 +51,7 @@ import moe.rukamori.archivetune.utils.isLocalMediaId
 
 
 /**
- * Единый источник правды и бизнес-логики для плеера Yuma.
+ * Единый источник правды и бизнес-логики для плеера Sudoic.
  */
 @HiltViewModel
 class PlayerViewModel @Inject constructor(

@@ -1,4 +1,4 @@
-# Yuma Design System (YDS)
+# Sudoic Design System (YDS)
 
 **Version:** 2.2  
 **Status:** Stable Foundation  
@@ -7,9 +7,9 @@
 
 ## 1. Philosophy
 
-Yuma is a design system centered around music as the primary content. It establishes a strict set of constraints and rules to produce a lightweight, deep, and aesthetically cohesive interface.
+Sudoic is a design system centered around music as the primary content. It establishes a strict set of constraints and rules to produce a lightweight, deep, and aesthetically cohesive interface.
 
-The interface avoids generic, monolithic Material 3 templates with flat, continuous lists. Yuma's visual identity is built on segmented glass geometry, accented matte icon badges, breathable whitespace, and tactile micro-interactions.
+The interface avoids generic, monolithic Material 3 templates with flat, continuous lists. Sudoic's visual identity is built on segmented glass geometry, accented matte icon badges, breathable whitespace, and tactile micro-interactions.
 
 ---
 

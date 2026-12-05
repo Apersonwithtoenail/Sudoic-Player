@@ -1,26 +1,26 @@
 <div align="center">
 
-  <h1>YumaPlayer Core</h1>
+  <h1>Sudoic Core</h1>
 
   <p align="center">
     <strong>InnerTube API client for YouTube Music.</strong>
     <br />
-    <em>The core library powering <a href="https://github.com/MuwMx/YumaPlayer">YumaPlayer</a> — a high-performance, privacy-focused YouTube Music client for Android. Forked from <a href="https://github.com/rukamori/ArchiveTune">ArchiveTune</a>.</em>
+    <em>The core library powering <a href="https://github.com/MuwMx/Sudoic">Sudoic</a> — a high-performance, privacy-focused YouTube Music client for Android. Forked from <a href="https://github.com/rukamori/ArchiveTune">ArchiveTune</a>.</em>
   </p>
 
   <p align="center">
-    <img src="https://img.shields.io/github/v/release/MuwMx/YumaPlayer?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="Latest Version" />
-    <img src="https://img.shields.io/github/license/MuwMx/YumaPlayer?style=for-the-badge&color=6366f1&labelColor=1e1e2e" alt="License" />
+    <img src="https://img.shields.io/github/v/release/MuwMx/Sudoic?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="Latest Version" />
+    <img src="https://img.shields.io/github/license/MuwMx/Sudoic?style=for-the-badge&color=6366f1&labelColor=1e1e2e" alt="License" />
     <img src="https://img.shields.io/badge/Language-Kotlin-7f52ff?style=for-the-badge&logo=kotlin&color=6366f1&labelColor=1e1e2e" alt="Kotlin" />
     <img src="https://img.shields.io/badge/Runtime-JVM-6366f1?style=for-the-badge&logo=openjdk&labelColor=1e1e2e" alt="JVM" />
-    <img src="https://img.shields.io/github/stars/MuwMx/YumaPlayer?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="Stars" />
+    <img src="https://img.shields.io/github/stars/MuwMx/Sudoic?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="Stars" />
   </p>
 
-  <a href="https://star-history.com/#MuwMx/YumaPlayer&Date">
+  <a href="https://star-history.com/#MuwMx/Sudoic&Date">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=MuwMx/YumaPlayer&type=Date&theme=dark" />
-      <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=MuwMx/YumaPlayer&type=Date" />
-      <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=MuwMx/YumaPlayer&type=Date" width="600" />
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=MuwMx/Sudoic&type=Date&theme=dark" />
+      <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=MuwMx/Sudoic&type=Date" />
+      <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=MuwMx/Sudoic&type=Date" width="600" />
     </picture>
   </a>
 
@@ -28,7 +28,7 @@
 
 ## Overview
 
-This is the standalone InnerTube API core originally extracted from [ArchiveTune](https://github.com/rukamori/ArchiveTune), now maintained as part of [YumaPlayer](https://github.com/MuwMx/YumaPlayer). It provides a complete Ktor-based HTTP client for interacting with YouTube Music's InnerTube API, including request signing, response parsing, proxy rotation, and playback authentication.
+This is the standalone InnerTube API core originally extracted from [ArchiveTune](https://github.com/rukamori/ArchiveTune), now maintained as part of [Sudoic](https://github.com/MuwMx/Sudoic). It provides a complete Ktor-based HTTP client for interacting with YouTube Music's InnerTube API, including request signing, response parsing, proxy rotation, and playback authentication.
 
 ## Features
 
@@ -42,11 +42,11 @@ This is the standalone InnerTube API core originally extracted from [ArchiveTune
 
 ## Architecture
 
-The diagram below shows how this library fits into the YumaPlayer app (originally ArchiveTune) and how data flows through the layers.
+The diagram below shows how this library fits into the Sudoic app (originally ArchiveTune) and how data flows through the layers.
 
 ```mermaid
 flowchart TB
-    subgraph Android["YumaPlayer App (Android)"]
+    subgraph Android["Sudoic App (Android)"]
         UI["Jetpack Compose UI<br/>Screens & Components"]
         VM["ViewModels<br/>State holders"]
         SVC["Services<br/>MusicService, Player"]
@@ -105,7 +105,7 @@ flowchart TB
 ```
 
 **Data flow:**
-1. User interacts with YumaPlayer's Compose UI
+1. User interacts with Sudoic's Compose UI
 2. ViewModels & Services call `YouTube.*` methods
 3. `YouTube` fan-outs to domain clients (`Search/Browse/Player/Playlist`) sharing one `InnerTube` transport via `AuthSessionStore`
 4. `InnerTube` builds signed requests, sends them via Ktor to YouTube Music's InnerTube API

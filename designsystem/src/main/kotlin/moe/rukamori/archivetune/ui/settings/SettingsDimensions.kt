@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Original work by MuwMix
+ * Sudoic (2026) | Original work by MuwMix
  * GPL-3.0 License | Contributors: see git history
  */
 
@@ -125,7 +125,7 @@ object SettingsDimensions {
     val BackgroundTopAlpha = 0.22f
     val BackgroundMidAlpha = 0.06f
 
-    // -- Yuma glass preferences --------------------------------------------
+    // -- Sudoic glass preferences --------------------------------------------
     val GlassCornerRadius = 18.dp
     val GlassBorderThickness = 0.dp
     val GlassStartColor = Color(0x1AFFFFFF)
@@ -196,7 +196,7 @@ object SettingsDimensions {
 }
 
 object SettingsAnimations {
-    // User's Yuma press feedback: slight shrink on press.
+    // User's Sudoic press feedback: slight shrink on press.
     val PressScale = 0.96f
     val PressDampingRatio = 0.6f
     val PressStiffness = Spring.StiffnessMedium

@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Modified work by MuwMix
+ * Sudoic (2026) | Modified work by MuwMix
  * ArchiveTune (2026) | Original work by © Rukamori
  * GPL-3.0 License | Contributors: see git history
  */
@@ -119,7 +119,7 @@ fun SettingsScreen(
                         navController.navigate("settings/update")
                     } else {
                         val releaseUrl = Updater.getLatestDownloadUrl().ifBlank {
-                            "https://github.com/MuwMx/YumaPlayer/releases/latest"
+                            "https://github.com/MuwMx/Sudoic/releases/latest"
                         }
                         try {
                             uriHandler.openUri(releaseUrl)

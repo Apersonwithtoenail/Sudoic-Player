@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="assets/yuma_logo.png" width="240" height="240" alt="YumaPlayer Icon" style="border-radius: 28px; box-shadow: 0 8px 24px rgba(0,0,0,0.3);" />
+<img src="assets/yuma_logo.png" width="240" height="240" alt="Sudoic Icon" style="border-radius: 28px; box-shadow: 0 8px 24px rgba(0,0,0,0.3);" />
 
-  <h1>YumaPlayer (Yuma)</h1>
+  <h1>Sudoic (Sudoic)</h1>
 
   <p>
     <strong>A hybrid music client for Android focused on usability, clean aesthetics, and audiophile-grade sound.</strong><br>
@@ -19,9 +19,9 @@
   </p>
 
  <div>
-      <img src="https://img.shields.io/github/v/release/MuwMx/YumaPlayer?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="Latest Release" />
-      <img src="https://img.shields.io/github/stars/MuwMx/YumaPlayer?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="GitHub Stars" />
-      <img src="https://img.shields.io/github/downloads/MuwMx/YumaPlayer/total?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="Downloads" />
+      <img src="https://img.shields.io/github/v/release/MuwMx/Sudoic?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="Latest Release" />
+      <img src="https://img.shields.io/github/stars/MuwMx/Sudoic?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="GitHub Stars" />
+      <img src="https://img.shields.io/github/downloads/MuwMx/Sudoic/total?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="Downloads" />
       <img src="https://img.shields.io/badge/License-GPLv3-6366f1?style=for-the-badge&logo=gnu&logoColor=white&labelColor=1e1e2e" alt="License: GPLv3" />
       <img src="https://img.shields.io/badge/Platform-Android%208.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white&labelColor=1e1e2e" alt="Android 8.0+" />
       <a href="https://t.me/yumaplayer"><img src="https://img.shields.io/badge/Telegram-Community-2CA5E0?style=for-the-badge&logo=telegram&logoColor=white&labelColor=1e1e2e" alt="Telegram" /></a>
@@ -31,7 +31,7 @@
   
   <p align="center">
     <a href="https://trendshift.io/repositories/202305?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-202305" target="_blank" rel="noopener noreferrer">
-      <img src="https://trendshift.io/api/badge/trendshift/repositories/202305/daily?language=Kotlin" alt="MuwMx%2FYumaPlayer | Trendshift" width="250" height="55"/>
+      <img src="https://trendshift.io/api/badge/trendshift/repositories/202305/daily?language=Kotlin" alt="MuwMx%2FSudoic | Trendshift" width="250" height="55"/>
     </a>
   </p>
 
@@ -41,16 +41,16 @@
 
 ## 🌟 About the Project
 
-**YumaPlayer** is an independent, open-source Android music player that unites the libraries and recommendation features of two leading streaming services alongside standalone local playback in Hi-Res quality.
+**Sudoic** is an independent, open-source Android music player that unites the libraries and recommendation features of two leading streaming services alongside standalone local playback in Hi-Res quality.
 
-The project evolved as a comprehensive rebuild of **ArchiveTune** (with foundations from **Metrolist** and **SimpMusic**), inspired by **PixelPlayer's** queue mechanics, **Meld's** Spotify integration pipeline, and **Stash's** FLAC architecture. On top of this base, YumaPlayer implements a modular 20-module architecture, a dedicated low-level audio DSP engine, the custom **YDS 2.1** design system, and hardware-accelerated fluid gesture physics.
+The project evolved as a comprehensive rebuild of **ArchiveTune** (with foundations from **Metrolist** and **SimpMusic**), inspired by **PixelPlayer's** queue mechanics, **Meld's** Spotify integration pipeline, and **Stash's** FLAC architecture. On top of this base, Sudoic implements a modular 20-module architecture, a dedicated low-level audio DSP engine, the custom **YDS 2.1** design system, and hardware-accelerated fluid gesture physics.
 
 No subscriptions. No advertisements. Zero telemetry, crash reporters, or third-party trackers. All credentials live exclusively on your device, encrypted with AES-256-GCM via Google Tink, and the codebase is completely open under the GNU General Public License v3.0.
 
 ---
 
 <div align="center">
-  <img src="assets/yuma_readme.png" alt="Yuma" width="380" />
+  <img src="assets/yuma_readme.png" alt="Sudoic" width="380" />
 </div>
 
 ---
@@ -134,7 +134,7 @@ https://github.com/user-attachments/assets/d363db0c-522b-4694-bd19-0dd9155ca240
 - **Local Audio Engine:** Built-in player for standalone files stored on your device (FLAC, MP3, AAC, OGG, WAV).
 - **Audio Tuning:** Built-in 5-band equalizer, EBU R128 loudness normalization, tempo and pitch adjustment, and a sleep timer.
 
-### 🎨 Yuma Design System (YDS) & Fluid Motion
+### 🎨 Sudoic Design System (YDS) & Fluid Motion
 - **Draggable Navigation Island:** Compact floating navigation dock inspired by Telegram specifications, featuring dynamic corner morphing, scroll-hide sync, and local haptic feedback.
 - **Unified Player Sheet V2:** Re-engineered gesture physics with GPU-accelerated backdrop blur (`Haze`), isolated drag layers, and independent artwork scaling.
 - **Canvas Video Backdrops:** Hardware-accelerated background video loops supporting up to 4K resolution with an isolated cache.
@@ -164,7 +164,7 @@ https://github.com/user-attachments/assets/d363db0c-522b-4694-bd19-0dd9155ca240
     <tbody>
       <tr>
         <td align="center">
-          <a href="https://github.com/MuwMx/YumaPlayer/releases/latest">
+          <a href="https://github.com/MuwMx/Sudoic/releases/latest">
             <img src="https://img.shields.io/badge/GitHub_Releases-Download_APK-7C4DFF?style=for-the-badge&logo=github" height="40" alt="GitHub Releases">
           </a>
         </td>
@@ -179,7 +179,7 @@ https://github.com/user-attachments/assets/d363db0c-522b-4694-bd19-0dd9155ca240
           </a>
         </td>
         <td align="center">
-          <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/MuwMx/YumaPlayer">
+          <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/MuwMx/Sudoic">
             <img src="https://img.shields.io/badge/Obtainium-Auto_Updates-purple?style=for-the-badge&logo=android" height="40" alt="Add to Obtainium">
           </a>
         </td>
@@ -190,8 +190,8 @@ https://github.com/user-attachments/assets/d363db0c-522b-4694-bd19-0dd9155ca240
 
 ### Building from Source
 ```bash
-git clone https://github.com/MuwMx/YumaPlayer.git
-cd YumaPlayer
+git clone https://github.com/MuwMx/Sudoic.git
+cd Sudoic
 ./gradlew assembleRelease
 # Built APK will be located at: app/build/outputs/apk/release/
 ```
@@ -201,7 +201,7 @@ cd YumaPlayer
 
 ## 🏛️ Architecture & Tech Stack
 
-YumaPlayer is organized as a 20-module Clean Architecture project following Unidirectional Data Flow (UDF):
+Sudoic is organized as a 20-module Clean Architecture project following Unidirectional Data Flow (UDF):
 
 - **UI & Presentation:** Jetpack Compose, YDS 2.1 design tokens, GPU-accelerated Haze overlays, fluid gesture physics.
 - **Audio Engine:** Media3 (ExoPlayer), `:core:audio-dsp` (Smart Automix, dual-deck continuous crossfader, DJ filter cascade).
@@ -211,14 +211,14 @@ YumaPlayer is organized as a 20-module Clean Architecture project following Unid
 📖 **Detailed Developer Documentation:**
 - [Architecture Overview & Module Graph](docs/architecture/ARCHITECTURE.md)
 - [Architectural Decision Records (ADRs)](docs/architecture/DECISIONS.md)
-- [Yuma Design System Specification (YDS 2.2)](docs/design/YDS.md)
+- [Sudoic Design System Specification (YDS 2.2)](docs/design/YDS.md)
 - [Coding Standards & Rules](docs/development/YUMA_RULES.md)
 
 ---
 
 ## 🌍 Globalization & Localization
 
-YumaPlayer is localized into multiple languages thanks to our community translators. The localization pipeline is continuously synchronized with the codebase via [Hosted Weblate](https://hosted.weblate.org/).
+Sudoic is localized into multiple languages thanks to our community translators. The localization pipeline is continuously synchronized with the codebase via [Hosted Weblate](https://hosted.weblate.org/).
 
 <div align="center">
   <a href="https://hosted.weblate.org/engage/yumaplayer/">
@@ -226,13 +226,13 @@ YumaPlayer is localized into multiple languages thanks to our community translat
   </a>
 </div>
 
-> **Want to help translate Yuma?** No coding or Git knowledge required. Just open our [Weblate translation dashboard](https://hosted.weblate.org/engage/yumaplayer/), choose your language, and start contributing directly through your browser.
+> **Want to help translate Sudoic?** No coding or Git knowledge required. Just open our [Weblate translation dashboard](https://hosted.weblate.org/engage/yumaplayer/), choose your language, and start contributing directly through your browser.
 
 ---
 
 ## ⚙️ Account Setup
 
-YumaPlayer is fully functional out of the box without signing in. Logging in is optional and only required to sync personal playlists, likes, and recommendations:
+Sudoic is fully functional out of the box without signing in. Logging in is optional and only required to sync personal playlists, likes, and recommendations:
 
 ### 🎵 Connecting Spotify
 1. Open **Settings** → **Account** → **Spotify** → Tap **Log In**.
@@ -248,7 +248,7 @@ Two login methods are supported:
 
 ## ☕ Support the Project
 
-YumaPlayer is free, open source, and has no ads or subscriptions. If you enjoy using the player and wish to support ongoing development:
+Sudoic is free, open source, and has no ads or subscriptions. If you enjoy using the player and wish to support ongoing development:
 
 - **Solana (SOL, USDT, USDC):**  
   `DT3ckdbNuiQMR1mrCpBXCMrhLB19GckVv3YfxsLLiF8z`
@@ -260,8 +260,8 @@ YumaPlayer is free, open source, and has no ads or subscriptions. If you enjoy u
 ## 📈 Star History
 
 <p align="center">
-  <a href="https://star-history.com/#MuwMx/YumaPlayer&Date">
-    <img src="https://api.star-history.com/svg?repos=MuwMx/YumaPlayer&type=Date&theme=dark" alt="Star History Chart" width="100%" />
+  <a href="https://star-history.com/#MuwMx/Sudoic&Date">
+    <img src="https://api.star-history.com/svg?repos=MuwMx/Sudoic&type=Date&theme=dark" alt="Star History Chart" width="100%" />
   </a>
 </p>
 
@@ -277,8 +277,8 @@ Contributions make open-source projects thrive! Whether you are fixing bugs, pro
 ### 👥 Contributors
 
 <div align="center">
-  <a href="https://github.com/MuwMx/YumaPlayer/graphs/contributors">
-    <img src="https://contrib.rocks/image?repo=MuwMx/YumaPlayer" alt="Contributors" />
+  <a href="https://github.com/MuwMx/Sudoic/graphs/contributors">
+    <img src="https://contrib.rocks/image?repo=MuwMx/Sudoic" alt="Contributors" />
   </a>
 </div>
 
@@ -286,7 +286,7 @@ Contributions make open-source projects thrive! Whether you are fixing bugs, pro
 
 ## 🤝 Acknowledgments (Open-Source Credits)
 
-YumaPlayer is built on the shoulders of the open-source community:
+Sudoic is built on the shoulders of the open-source community:
 
 - **[ArchiveTune](https://github.com/rukamori/ArchiveTune)** — for the solid playback foundations, rich settings base, and core architecture.
 - **[Meld](https://github.com/FrancescoGrazioso/Meld)** — for the conceptual breakthrough and implementation of the Spotify hybrid integration.
@@ -302,11 +302,11 @@ YumaPlayer is built on the shoulders of the open-source community:
 ## ⚖️ License & Legal Disclaimer
 
 ### License
-YumaPlayer is free software licensed under the **GNU General Public License v3.0 (GPLv3)**.  
+Sudoic is free software licensed under the **GNU General Public License v3.0 (GPLv3)**.  
 You may freely copy, modify, and redistribute the source code provided you preserve copyright notices and distribute derivative works under the same GPL-3.0 license.
 
 ### Disclaimer
-YumaPlayer is an independent third-party client. It is **not affiliated with, endorsed by, or sponsored by Google LLC, YouTube Music, or Spotify AB**. The application is provided for personal use only as a tool for managing your own library.
+Sudoic is an independent third-party client. It is **not affiliated with, endorsed by, or sponsored by Google LLC, YouTube Music, or Spotify AB**. The application is provided for personal use only as a tool for managing your own library.
 
 ---
 

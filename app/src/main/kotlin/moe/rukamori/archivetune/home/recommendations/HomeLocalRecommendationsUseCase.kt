@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Modified work by MuwMix
+ * Sudoic (2026) | Modified work by MuwMix
  * ArchiveTune (2026) | Original work by © Rukamori
  * GPL-3.0 License | Contributors: see git history
  */
@@ -76,10 +76,10 @@ class HomeLocalRecommendationsUseCase
 
         suspend fun loadKeepListening(): List<LocalItem> =
             withContext(Dispatchers.IO) {
-                val fromTimeStamp = System.currentTimeMillis() - 86400000 * 7 * 2
+                val fromTimeStamp = System.currentTimeMillis() - 86400000L * 30
                 val keepListeningSongs =
                     database
-                        .mostPlayedSongs(fromTimeStamp, limit = 15, offset = 5)
+                        .mostPlayedSongs(fromTimeStamp, limit = 30, offset = 0)
                         .first()
                         .filter { song -> song.artists.none { it.blockedAt != null } }
                         .shuffled()

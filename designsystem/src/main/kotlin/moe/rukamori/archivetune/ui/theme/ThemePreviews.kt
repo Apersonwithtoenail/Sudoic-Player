@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | work by MuwMix
+ * Sudoic (2026) | work by MuwMix
  * GPL-3.0 License | Contributors: see git history
  */
 

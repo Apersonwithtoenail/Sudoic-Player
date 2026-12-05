@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Modified work by MuwMix
+ * Sudoic (2026) | Modified work by MuwMix
  * ArchiveTune (2026) | Original work by © Rukamori
  * GPL-3.0 License | Contributors: see git history
  */
@@ -176,6 +176,6 @@ constructor(
     private companion object {
         const val ContributorsLimit = 20
         const val GitHubOwner = "MuwMx"
-        const val GitHubRepo = "YumaPlayer"
+        const val GitHubRepo = "Sudoic"
     }
 }

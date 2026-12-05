@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Modified work by MuwMix
+ * Sudoic (2026) | Modified work by MuwMix
  * ArchiveTune (2026) | Original work by © Rukamori
  * GPL-3.0 License | Contributors: see git history
  */
@@ -17,7 +17,7 @@ import moe.rukamori.archivetune.about.AboutTranslationContributorCollection
 import moe.rukamori.archivetune.currentBuildHash
 
 internal const val MaxDisplayedContributors = 20
-internal const val ContributorsReadMoreUrl = "https://github.com/MuwMx/YumaPlayer/graphs/contributors"
+internal const val ContributorsReadMoreUrl = "https://github.com/MuwMx/Sudoic/graphs/contributors"
 
 internal fun buildAboutUiModel(
     contributorsState: AboutContributorsUiState,
@@ -41,7 +41,7 @@ internal fun buildAboutUiModel(
             id = "github",
             iconResId = R.drawable.ic_github,
             labelResId = R.string.about_content_desc_github,
-            url = "https://github.com/MuwMx/YumaPlayer",
+            url = "https://github.com/MuwMx/Sudoic",
         ),
         AboutLinkUiModel(
             id = "donate",

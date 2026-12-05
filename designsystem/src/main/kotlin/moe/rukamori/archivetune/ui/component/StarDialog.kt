@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Modified work by MuwMix
+ * Sudoic (2026) | Modified work by MuwMix
  * ArchiveTune (2026) | Original work by © Rukamori
  * GPL-3.0 License | Contributors: see git history
  */
@@ -134,7 +134,7 @@ fun StarDialog(
                             .fillMaxWidth()
                             .height(52.dp)
                             .yumaClickable {
-                                uriHandler.openUri("https://github.com/MuwMx/YumaPlayer")
+                                uriHandler.openUri("https://github.com/MuwMx/Sudoic")
                                 onSupport()
                             }
                             .clip(RoundedCornerShape(16.dp))

@@ -69,7 +69,7 @@ Create a singleton object that exposes `getLyrics()` and optionally `getAllLyric
 **Simple pattern** (one endpoint, returns lyrics as string):
 
 ```kotlin
-package com.muwmx.yuma.yourprovider
+package com.muwmx.sudoic.yourprovider
 
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -131,10 +131,10 @@ app/src/main/kotlin/moe/rukamori/archivetune/lyrics/YourProvider.kt
 ```
 
 ```kotlin
-package com.muwmx.yuma.lyrics
+package com.muwmx.sudoic.lyrics
 
 import android.content.Context
-import com.muwmx.yuma.yourprovider.YourProvider
+import com.muwmx.sudoic.yourprovider.YourProvider
 
 object YourProvider : LyricsProvider {
     override val name = "Your Provider"
@@ -205,7 +205,7 @@ Add unit tests under `src/test/kotlin/`. Run them with:
 | Use `object` singleton (not `class`) | Stateless, no injection needed |
 | Return `Result<String>` from `getLyrics()` | Consistent error handling across providers |
 | Name the file after the provider | e.g. `KuGou.kt`, `LrcLib.kt` |
-| Package format: `com.muwmx.yuma.<name>` | Matches existing convention |
+| Package format: `com.muwmx.sudoic.<name>` | Matches existing convention |
 | Timeout at 15s for requests | Prevents hanging in the lyrics pipeline |
 | No Android imports | These are JVM libraries |
 

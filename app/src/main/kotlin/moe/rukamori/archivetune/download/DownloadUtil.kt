@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Modified work by MuwMix
+ * Sudoic (2026) | Modified work by MuwMix
  * ArchiveTune (2026) | Original work by © Rukamori
  * GPL-3.0 License | Contributors: see git history
  */
@@ -11,7 +11,12 @@ import moe.rukamori.archivetune.playback.ExoDownloadService
 import moe.rukamori.archivetune.playback.MusicService
 
 import android.content.Context
+import android.content.ContentValues
 import android.net.ConnectivityManager
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import androidx.media3.datasource.DataSourceInputStream
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
 import androidx.media3.database.DatabaseProvider
@@ -237,6 +242,9 @@ class DownloadUtil
                                     set(download.request.id, download)
                                 }
                             }
+                            if (download.state == Download.STATE_COMPLETED) {
+                                exportCachedSongToMediaStore(download.request.id)
+                            }
                         }
                     },
                 )
@@ -271,6 +279,75 @@ class DownloadUtil
             mediaId: String,
             requestedAudioQuality: AudioQuality,
         ): String = "$mediaId:${requestedAudioQuality.name}"
+
+        private fun exportCachedSongToMediaStore(mediaId: String) {
+            downloadScope.launch {
+                runCatching {
+                    val songWithArtists = database.getSongByIdBlocking(mediaId) ?: return@runCatching
+                    val title = songWithArtists.song.title.ifBlank { mediaId }
+                    val artist = songWithArtists.artists.joinToString(", ") { it.name }.ifBlank { "Unknown Artist" }
+                    val album = songWithArtists.song.albumName.orEmpty().ifBlank { "Singles" }
+                    val safeTitle = sanitizeFileName(title)
+                    val safeArtist = sanitizeFileName(artist)
+                    val safeAlbum = sanitizeFileName(album)
+                    val fileName = "$safeTitle.m4a"
+                    val relPath = "${Environment.DIRECTORY_MUSIC}/Sudoic/$safeArtist/$safeAlbum"
+
+                    val resolver = context.contentResolver
+                    val existingCursor = resolver.query(
+                        MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                        arrayOf(MediaStore.Audio.Media._ID),
+                        "${MediaStore.MediaColumns.DISPLAY_NAME}=? AND ${MediaStore.Audio.Media.ARTIST}=?",
+                        arrayOf(fileName, artist),
+                        null
+                    )
+                    val alreadyExists = existingCursor?.use { it.count > 0 } ?: false
+                    if (alreadyExists) return@runCatching
+
+                    val values = ContentValues().apply {
+                        put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+                        put(MediaStore.MediaColumns.MIME_TYPE, "audio/mp4")
+                        put(MediaStore.Audio.Media.TITLE, title)
+                        put(MediaStore.Audio.Media.ARTIST, artist)
+                        put(MediaStore.Audio.Media.ALBUM, album)
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            put(MediaStore.MediaColumns.RELATIVE_PATH, relPath)
+                            put(MediaStore.MediaColumns.IS_PENDING, 1)
+                        }
+                    }
+                    val uri = resolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values) ?: return@runCatching
+                    val readDataSource = CacheDataSource.Factory()
+                        .setCache(downloadCache)
+                        .setUpstreamDataSourceFactory(null)
+                        .createDataSource()
+                    val spec = DataSpec.Builder().setUri(mediaId.toUri()).setKey(mediaId).build()
+                    try {
+                        resolver.openOutputStream(uri)?.use { out ->
+                            DataSourceInputStream(readDataSource, spec).use { input ->
+                                val buf = ByteArray(65_536)
+                                while (true) {
+                                    val n = input.read(buf)
+                                    if (n == -1) break
+                                    out.write(buf, 0, n)
+                                }
+                                out.flush()
+                            }
+                        }
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            resolver.update(
+                                uri,
+                                ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) },
+                                null,
+                                null
+                            )
+                        }
+                    } catch (t: Throwable) {
+                        resolver.delete(uri, null, null)
+                        throw t
+                    }
+                }
+            }
+        }
 
         private fun persistPlaybackMetadata(
             mediaId: String,

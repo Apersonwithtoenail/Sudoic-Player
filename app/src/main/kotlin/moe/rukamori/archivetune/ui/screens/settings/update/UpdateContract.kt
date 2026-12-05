@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Modified work by MuwMix
+ * Sudoic (2026) | Modified work by MuwMix
  * ArchiveTune (2026) | Original work by © Rukamori
  * GPL-3.0 License | Contributors: see git history
  */
@@ -14,7 +14,7 @@ import moe.rukamori.archivetune.defaultUpdateChannel
 import moe.rukamori.archivetune.utils.GitCommit
 
 internal object UpdateContract {
-    const val GITHUB_RELEASES_URL = "https://github.com/MuwMx/YumaPlayer/releases"
+    const val GITHUB_RELEASES_URL = "https://github.com/MuwMx/Sudoic/releases"
     const val CHANGELOG_ROUTE_PREFIX = "settings/changelog?channel="
     const val AUTOSTART_ARG_KEY = "autostart"
     const val DOWNLOAD_ARG_KEY = "download"

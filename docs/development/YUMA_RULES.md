@@ -1,6 +1,6 @@
-# Yuma Rules
+# Sudoic Rules
 
-This document defines the mandatory engineering rules for YumaPlayer.
+This document defines the mandatory engineering rules for Sudoic.
 
 These rules apply to all contributions, whether written by human contributors or AI assistants.
 
@@ -46,8 +46,8 @@ If a rule conflicts with an implementation, the rule takes precedence.
 
 ## 3. UI & Design System (YDS)
 
-- **YDS Is the Source of Truth:** New UI components and screens must follow Yuma Design System. Do not introduce screen-specific design patterns unless they become part of YDS.
-- **Use Yuma UI Kit:** Prefer Yuma UI Kit components over raw Material 3 components. Direct Material components should only be used when no Yuma equivalent exists or within Yuma UI Kit implementations.
+- **YDS Is the Source of Truth:** New UI components and screens must follow Sudoic Design System. Do not introduce screen-specific design patterns unless they become part of YDS.
+- **Use Sudoic UI Kit:** Prefer Sudoic UI Kit components over raw Material 3 components. Direct Material components should only be used when no Sudoic equivalent exists or within Sudoic UI Kit implementations.
 - **No Material Dividers:** Never use `HorizontalDivider` or `VerticalDivider`. Separate content using spacing tokens and surface color contrast.
 - **No Card-in-Card Nesting:** Never nest a `Card` inside another `Card`. Use surface elevation or container fills.
 - **Glass Effect Restrictions:** Translucency and blur effects are permitted ONLY for Overlay surfaces (Player bar, Bottom Sheets, Dialogs).

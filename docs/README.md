@@ -1,25 +1,25 @@
-# YumaPlayer Documentation
+# Sudoic Documentation
 
-This directory contains internal documentation for YumaPlayer.
+This directory contains internal documentation for Sudoic.
 
 It is the primary entry point for contributors and AI assistants working on the project.
 
 ---
 
-## About YumaPlayer
+## About Sudoic
 
-YumaPlayer is a modular Android music player focused on maintainability, modularity, and a consistent user experience.
+Sudoic is a modular Android music player focused on maintainability, modularity, and a consistent user experience.
 
 The project combines YouTube Music streaming, lossless FLAC streaming, local playback, synchronized lyrics, Spotify Canvas visualizers, Shazam track recognition, and multiple optional service integrations while keeping every subsystem isolated in dedicated modules.
 
-Originally evolved from ArchiveTune (with core dependencies traced back to Metrolist and SimpMusic), YumaPlayer has developed into an independent project with its own architecture, design system, and engineering standards.
+Originally evolved from ArchiveTune (with core dependencies traced back to Metrolist and SimpMusic), Sudoic has developed into an independent project with its own architecture, design system, and engineering standards.
 
 ### Architecture Overview
 
 The codebase is organized into independent modules with clearly defined responsibilities. Each module has a single responsibility and communicates through well-defined interfaces:
 
 - **`:app`** — Entry point, application class, and DI composition root (UI, playback, colocated domain).
-- **`:designsystem`** — YDS tokens and Yuma UI Kit.
+- **`:designsystem`** — YDS tokens and Sudoic UI Kit.
 - **`:database`** — Room persistence (v38).
 - **`:core` / `:core:innertube`** — Shared logic and InnerTube API client.
 - **`:lyrics:*`** — Isolated lyrics providers (`lrclib`, `kugou`, `simpmusic`, `betterlyrics`, `unison`, `youlyplus`).
@@ -46,8 +46,8 @@ Development rules, standards, step-by-step guides, and agent guidelines.
 
 ### 3. 🎨 [Design](./design/)
 UI design system, tokens, and component guidelines.
-- **YDS.md** — Yuma Design System 2.1 specification (tokens, HCT color engine, elevation, motion).
-- **COMPONENT_GUIDE.md** — Guidelines for creating stateless Yuma UI Kit components.
+- **YDS.md** — Sudoic Design System 2.1 specification (tokens, HCT color engine, elevation, motion).
+- **COMPONENT_GUIDE.md** — Guidelines for creating stateless Sudoic UI Kit components.
 
 ---
 

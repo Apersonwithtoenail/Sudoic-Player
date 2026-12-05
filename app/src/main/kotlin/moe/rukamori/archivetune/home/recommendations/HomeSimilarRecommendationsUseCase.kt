@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Modified work by MuwMix
+ * Sudoic (2026) | Modified work by MuwMix
  * ArchiveTune (2026) | Original work by © Rukamori
  * GPL-3.0 License | Contributors: see git history
  */
@@ -41,7 +41,8 @@ class HomeSimilarRecommendationsUseCase
                 val hideVideo = context.dataStore.get(HideVideoKey, false)
                 val blockedArtistIds = database.getBlockedArtistIds().toSet()
                 val aiContentFilterPolicy = loadAiContentFilterPolicy()
-                val fromTimeStamp = System.currentTimeMillis() - 86400000 * 7 * 2
+                val fromTimeStamp = System.currentTimeMillis() - 86400000L * 30
+                val knownSongIds = database.mostPlayedSongs(0L, limit = 200).first().map { it.id }.toSet()
 
                 var topArtists =
                     database
@@ -59,7 +60,7 @@ class HomeSimilarRecommendationsUseCase
                 val artistRecommendations =
                     topArtists
                         .shuffled()
-                        .take(3)
+                        .take(4)
                         .mapNotNull {
                             val items = mutableListOf<YTItem>()
                             YouTube.artist(it.id).onSuccess { page ->
@@ -81,7 +82,7 @@ class HomeSimilarRecommendationsUseCase
                                         items
                                             .filterExplicit(hideExplicit)
                                             .filterVideo(hideVideo)
-                                            .filterBlockedArtists(blockedArtistIds),
+                                            .filterBlockedArtists(blockedArtistIds).filterNot { it.id in knownSongIds },
                                         aiContentFilterPolicy,
                                     ).shuffled()
                                         .ifEmpty { return@mapNotNull null },
@@ -104,7 +105,7 @@ class HomeSimilarRecommendationsUseCase
                 val songRecommendations =
                     topSongs
                         .shuffled()
-                        .take(2)
+                        .take(4)
                         .mapNotNull { song ->
                             val endpoint =
                                 YouTube.next(WatchEndpoint(videoId = song.id)).getOrNull()?.relatedEndpoint
@@ -121,7 +122,7 @@ class HomeSimilarRecommendationsUseCase
                                                 page.playlists.shuffled().take(4)
                                         ).filterExplicit(hideExplicit)
                                             .filterVideo(hideVideo)
-                                            .filterBlockedArtists(blockedArtistIds),
+                                            .filterBlockedArtists(blockedArtistIds).filterNot { it.id in knownSongIds },
                                         aiContentFilterPolicy,
                                     ).shuffled()
                                         .ifEmpty { return@mapNotNull null },

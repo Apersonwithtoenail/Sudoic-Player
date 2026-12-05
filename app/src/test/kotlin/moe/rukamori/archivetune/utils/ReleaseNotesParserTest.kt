@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Modified work by MuwMix
+ * Sudoic (2026) | Modified work by MuwMix
  * ArchiveTune (2026) | Original work by © Rukamori
  * GPL-3.0 License | Contributors: see git history
  */
@@ -170,8 +170,8 @@ class ReleaseNotesParserTest {
     fun `canary prose is kept as one uncounted section`() {
         val notes =
             """
-            ## ⚡ YumaPlayer Canary (2026-10-21)
-            Automated test build from [`MuwMx/YumaPlayer:main`](https://github.com/MuwMx/YumaPlayer).
+            ## ⚡ Sudoic Canary (2026-10-21)
+            Automated test build from [`MuwMx/Sudoic:main`](https://github.com/MuwMx/Sudoic).
 
             > ⚠️ **Notice:** Contains experimental changes and works in progress.
             """.trimIndent()

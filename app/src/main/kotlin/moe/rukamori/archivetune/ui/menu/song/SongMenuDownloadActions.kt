@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Modified work by MuwMix
+ * Sudoic (2026) | Modified work by MuwMix
  * ArchiveTune (2026) | Original work by © Rukamori
  * GPL-3.0 License | Contributors: see git history
  */
@@ -9,7 +9,9 @@ package moe.rukamori.archivetune.ui.menu.song
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.ContentUris
 import android.net.Uri
+import android.provider.MediaStore
 import android.widget.Toast
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -135,12 +137,20 @@ internal fun SongMenuDownloadItems(
         val flacWorkInfos by WorkManager.getInstance(context)
             .getWorkInfosForUniqueWorkFlow("flac_download_${song.id}")
             .collectAsState(emptyList())
-        val flacWorkState = flacWorkInfos.firstOrNull()?.state
+        val flacWorkInfo = flacWorkInfos.firstOrNull()
+        val flacWorkState = flacWorkInfo?.state
+        val flacPct = flacWorkInfo?.progress?.getInt("progress", 0) ?: 0
+        val flacSpeed = flacWorkInfo?.progress?.getString("speed").orEmpty()
 
         when (flacWorkState) {
             WorkInfo.State.RUNNING, WorkInfo.State.ENQUEUED -> {
+                val statusText = buildString {
+                    append(stringResource(R.string.downloading))
+                    if (flacPct > 0) append(" • $flacPct%")
+                    if (flacSpeed.isNotBlank()) append(" ($flacSpeed)")
+                }
                 NewMenuItem(
-                    headlineContent = { Text(text = stringResource(R.string.downloading)) },
+                    headlineContent = { Text(text = statusText) },
                     leadingContent = {
                         CircularWavyProgressIndicator(
                             modifier = Modifier.size(24.dp),
@@ -200,6 +210,24 @@ internal fun SongMenuDownloadItems(
         }
     }
 
+    if (download?.state == Download.STATE_COMPLETED || song.song.dateDownload != null) {
+        NewMenuItem(
+            headlineContent = { Text(text = "Share Audio File") },
+            leadingContent = {
+                Icon(
+                    painter = painterResource(R.drawable.share),
+                    contentDescription = null,
+                )
+            },
+            onClick = {
+                onDismiss()
+                shareAudioFile(context, song)
+            },
+            index = externalDownloaderIndex,
+            count = mutationItemCount,
+        )
+    }
+
     if (externalDownloaderEnabled) {
         NewMenuItem(
             headlineContent = { Text(text = stringResource(R.string.open_with_downloader)) },
@@ -242,4 +270,32 @@ internal fun SongMenuDownloadItems(
             count = mutationItemCount,
         )
     }
+}
+
+
+private fun shareAudioFile(context: Context, song: Song) {
+    val resolver = context.contentResolver
+    val titleQuery = song.song.title.replace("'", "''")
+    val cursor = resolver.query(
+        MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+        arrayOf(MediaStore.Audio.Media._ID),
+        "${MediaStore.Audio.Media.TITLE} LIKE ?",
+        arrayOf("%$titleQuery%"),
+        "${MediaStore.MediaColumns.DATE_ADDED} DESC"
+    )
+    val contentUri = cursor?.use {
+        if (it.moveToFirst()) {
+            ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, it.getLong(0))
+        } else null
+    }
+    if (contentUri == null) {
+        Toast.makeText(context, "Audio file not found in Music/Sudoic", Toast.LENGTH_SHORT).show()
+        return
+    }
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "audio/*"
+        putExtra(Intent.EXTRA_STREAM, contentUri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(Intent.createChooser(intent, song.song.title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }

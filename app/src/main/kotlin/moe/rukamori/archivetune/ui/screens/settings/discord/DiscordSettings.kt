@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Modified work by MuwMix
+ * Sudoic (2026) | Modified work by MuwMix
  * ArchiveTune (2026) | Original work by © Rukamori
  * GPL-3.0 License | Contributors: see git history
  */
@@ -321,7 +321,7 @@ fun DiscordSettings(navController: NavController) {
     val (button2Label) =
         rememberPreference(
             key = DiscordActivityButton2LabelKey,
-            defaultValue = "Go to Yuma",
+            defaultValue = "Go to Sudoic",
         )
     val (button2Enabled) =
         rememberPreference(
@@ -346,7 +346,7 @@ fun DiscordSettings(navController: NavController) {
     val (button2CustomUrl) =
         rememberPreference(
             key = DiscordActivityButton2CustomUrlKey,
-            defaultValue = "https://github.com/MuwMx/YumaPlayer",
+            defaultValue = "https://github.com/MuwMx/Sudoic",
         )
 
     val (activityType, onActivityTypeChange) =
@@ -1003,10 +1003,10 @@ fun RichPresence(
     button1Enabled: Boolean = true,
     button1UrlSource: String = "songurl",
     button1CustomUrl: String = "",
-    button2Label: String = "Go to Yuma",
+    button2Label: String = "Go to Sudoic",
     button2Enabled: Boolean = true,
     button2UrlSource: String = "custom",
-    button2CustomUrl: String = "https://github.com/MuwMx/YumaPlayer",
+    button2CustomUrl: String = "https://github.com/MuwMx/Sudoic",
     isPlaying: Boolean = false,
 ) {
     val context = LocalContext.current
@@ -1117,7 +1117,7 @@ fun RichPresence(
                                 when (largeImageType.lowercase()) {
                                     "thumbnail" -> song?.song?.thumbnailUrl
                                     "artist" -> song?.artists?.firstOrNull()?.thumbnailUrl
-                                    "appicon" -> "https://raw.githubusercontent.com/MuwMx/YumaPlayer/main/assets/ic_launcher.webp"
+                                    "appicon" -> "https://raw.githubusercontent.com/MuwMx/Sudoic/main/assets/ic_launcher.webp"
                                     "custom" -> largeImageCustomUrl.ifBlank { song?.song?.thumbnailUrl }
                                     else -> song?.song?.thumbnailUrl
                                 }
@@ -1147,7 +1147,7 @@ fun RichPresence(
                                 when (smallImageType.lowercase()) {
                                     "thumbnail" -> songThumb
                                     "artist" -> artistThumb
-                                    "appicon" -> "https://raw.githubusercontent.com/MuwMx/YumaPlayer/main/assets/ic_launcher.webp"
+                                    "appicon" -> "https://raw.githubusercontent.com/MuwMx/Sudoic/main/assets/ic_launcher.webp"
                                     "custom" -> smallImageCustomUrl.takeIf { it.isNotBlank() } ?: songThumb
                                     "dontshow", "none" -> null
                                     else -> artistThumb
