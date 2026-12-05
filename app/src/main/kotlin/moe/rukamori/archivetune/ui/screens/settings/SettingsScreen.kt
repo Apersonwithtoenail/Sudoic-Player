@@ -119,7 +119,7 @@ fun SettingsScreen(
                         navController.navigate("settings/update")
                     } else {
                         val releaseUrl = Updater.getLatestDownloadUrl().ifBlank {
-                            "https://github.com/MuwMx/Sudoic/releases/latest"
+                            "https://github.com/Apersonwithtoenail/Sudoic-Player/releases/latest"
                         }
                         try {
                             uriHandler.openUri(releaseUrl)

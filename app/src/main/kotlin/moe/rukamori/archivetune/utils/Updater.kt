@@ -53,8 +53,8 @@ private data class ReleasesNetworkResult(
 object Updater {
     private val client = HttpClient()
     private const val ReleaseCacheCheckIntervalMs: Long = 6 * 60 * 60 * 1000L
-    private const val StableReleaseBaseUrl = "https://github.com/MuwMx/Sudoic/releases"
-    private const val CanaryReleaseBaseUrl = "https://github.com/MuwMx/YumaCanary/releases"
+    private const val StableReleaseBaseUrl = "https://github.com/Apersonwithtoenail/Sudoic-Player/releases"
+    private const val CanaryReleaseBaseUrl = "https://github.com/Apersonwithtoenail/Sudoic-Player/releases"
     private val GitHubCanaryReleasesEtagKey = stringPreferencesKey("github_canary_releases_etag")
     private val GitHubCanaryReleasesJsonKey = stringPreferencesKey("github_canary_releases_json")
     private val GitHubCanaryReleasesLastCheckedAtKey = longPreferencesKey("github_canary_releases_last_checked_at")
@@ -400,7 +400,7 @@ object Updater {
         cachedEtag: String?,
         isCanary: Boolean = false,
     ): ReleasesNetworkResult {
-        val repo = if (isCanary) "MuwMx/YumaCanary" else "MuwMx/Sudoic"
+        val repo = if (isCanary) "Apersonwithtoenail/Sudoic-Player" else "Apersonwithtoenail/Sudoic-Player"
         val response: HttpResponse =
             client.get("https://api.github.com/repos/$repo/releases?per_page=$perPage") {
                 headers {
@@ -608,9 +608,9 @@ object Updater {
     ): Result<List<GitCommit>> =
         runCatching {
             val url = if (branch.isNotBlank()) {
-                "https://api.github.com/repos/MuwMx/Sudoic/commits?sha=$branch&per_page=$count"
+                "https://api.github.com/repos/Apersonwithtoenail/Sudoic-Player/commits?sha=$branch&per_page=$count"
             } else {
-                "https://api.github.com/repos/MuwMx/Sudoic/commits?per_page=$count"
+                "https://api.github.com/repos/Apersonwithtoenail/Sudoic-Player/commits?per_page=$count"
             }
             val response = client.get(url) {
                 headers {
