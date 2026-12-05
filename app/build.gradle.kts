@@ -53,8 +53,8 @@ android {
     applicationId = "com.sudoic.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 10
-        versionName = "1.2.0"
+        versionCode = 11
+        versionName = "1.3.0"
 
         manifestPlaceholders["appName"] = "@string/app_name"
 
@@ -292,6 +292,7 @@ ksp {
 }
 
 dependencies {
+    implementation(libs.jump3r)
 implementation(libs.androidx.foundation.layout)
     implementation(libs.animation.core)
     implementation(libs.foundation.layout)

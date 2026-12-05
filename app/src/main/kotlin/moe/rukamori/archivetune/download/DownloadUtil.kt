@@ -42,6 +42,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.rukamori.archivetune.constants.AudioQuality
+import moe.rukamori.archivetune.constants.DownloadOnWifiOnlyKey
+import moe.rukamori.archivetune.constants.SudoicDownloadFormat
+import moe.rukamori.archivetune.constants.SudoicDownloadFormatKey
 import moe.rukamori.archivetune.constants.AudioQualityKey
 import moe.rukamori.archivetune.constants.PlaybackSource
 import moe.rukamori.archivetune.db.MusicDatabase
@@ -51,6 +54,7 @@ import moe.rukamori.archivetune.di.DownloadCache
 import moe.rukamori.archivetune.di.PlayerCache
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.extensions.toEnum
+import kotlinx.coroutines.flow.first
 import moe.rukamori.archivetune.innertube.YouTube
 import moe.rukamori.archivetune.playback.resolvers.formatIdForSource
 import moe.rukamori.archivetune.utils.AuthScopedCacheValue
@@ -260,6 +264,22 @@ class DownloadUtil
                 downloads.value = result
             }
             downloadScope.launch {
+                context.dataStore.data
+                    .map { it[DownloadOnWifiOnlyKey] ?: false }
+                    .distinctUntilChanged()
+                    .collect { wifiOnly ->
+                        val cm = context.getSystemService<ConnectivityManager>()
+                        val isWifi = cm?.activeNetwork?.let { net ->
+                            cm.getNetworkCapabilities(net)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)
+                        } ?: true
+                        if (wifiOnly && !isWifi) {
+                            downloadManager.pauseDownloads()
+                        } else {
+                            downloadManager.resumeDownloads()
+                        }
+                    }
+            }
+            downloadScope.launch {
                 var previousFingerprint: String? = null
                 YouTube.authStateFlow
                     .map { it.fingerprint }
@@ -287,64 +307,19 @@ class DownloadUtil
                     val title = songWithArtists.song.title.ifBlank { mediaId }
                     val artist = songWithArtists.artists.joinToString(", ") { it.name }.ifBlank { "Unknown Artist" }
                     val album = songWithArtists.song.albumName.orEmpty().ifBlank { "Singles" }
-                    val safeTitle = sanitizeFileName(title)
-                    val safeArtist = sanitizeFileName(artist)
-                    val safeAlbum = sanitizeFileName(album)
-                    val fileName = "$safeTitle.m4a"
-                    val relPath = "${Environment.DIRECTORY_MUSIC}/Sudoic/$safeArtist/$safeAlbum"
-
-                    val resolver = context.contentResolver
-                    val existingCursor = resolver.query(
-                        MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-                        arrayOf(MediaStore.Audio.Media._ID),
-                        "${MediaStore.MediaColumns.DISPLAY_NAME}=? AND ${MediaStore.Audio.Media.ARTIST}=?",
-                        arrayOf(fileName, artist),
-                        null
+                    val prefs = context.dataStore.data.first()
+                    val formatName = prefs[SudoicDownloadFormatKey]
+                    val desiredFormat = SudoicDownloadFormat.entries.firstOrNull { it.name == formatName }
+                        ?: SudoicDownloadFormat.ORIGINAL
+                    SudoicAudioExporter.exportFromCache(
+                        context = context,
+                        downloadCache = downloadCache,
+                        mediaId = mediaId,
+                        title = title,
+                        artist = artist,
+                        album = album,
+                        desiredFormat = desiredFormat,
                     )
-                    val alreadyExists = existingCursor?.use { it.count > 0 } ?: false
-                    if (alreadyExists) return@runCatching
-
-                    val values = ContentValues().apply {
-                        put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
-                        put(MediaStore.MediaColumns.MIME_TYPE, "audio/mp4")
-                        put(MediaStore.Audio.Media.TITLE, title)
-                        put(MediaStore.Audio.Media.ARTIST, artist)
-                        put(MediaStore.Audio.Media.ALBUM, album)
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                            put(MediaStore.MediaColumns.RELATIVE_PATH, relPath)
-                            put(MediaStore.MediaColumns.IS_PENDING, 1)
-                        }
-                    }
-                    val uri = resolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values) ?: return@runCatching
-                    val readDataSource = CacheDataSource.Factory()
-                        .setCache(downloadCache)
-                        .setUpstreamDataSourceFactory(null)
-                        .createDataSource()
-                    val spec = DataSpec.Builder().setUri(mediaId.toUri()).setKey(mediaId).build()
-                    try {
-                        resolver.openOutputStream(uri)?.use { out ->
-                            DataSourceInputStream(readDataSource, spec).use { input ->
-                                val buf = ByteArray(65_536)
-                                while (true) {
-                                    val n = input.read(buf)
-                                    if (n == -1) break
-                                    out.write(buf, 0, n)
-                                }
-                                out.flush()
-                            }
-                        }
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                            resolver.update(
-                                uri,
-                                ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) },
-                                null,
-                                null
-                            )
-                        }
-                    } catch (t: Throwable) {
-                        resolver.delete(uri, null, null)
-                        throw t
-                    }
                 }
             }
         }

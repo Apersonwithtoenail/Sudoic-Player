@@ -843,3 +843,28 @@ enum class UpdateChannel {
 val SponsorBlockEnabledKey = booleanPreferencesKey("sponsorBlockEnabled")
 val SponsorBlockCategoriesKey = stringSetPreferencesKey("sponsorBlockCategories")
 val SponsorBlockApiUrlKey = stringPreferencesKey("sponsorBlockApiUrl")
+
+
+// Multi-format export, Wi-Fi download rule & scheduled local backups (v1.3.0)
+enum class SudoicDownloadFormat(
+    val extension: String?,
+    val mimeType: String?,
+    val label: String,
+) {
+    ORIGINAL(null, null, "Original"),
+    MP3("mp3", "audio/mpeg", "MP3"),
+    M4A("m4a", "audio/mp4", "M4A (AAC)"),
+    FLAC("flac", "audio/flac", "FLAC"),
+    WAV("wav", "audio/x-wav", "WAV"),
+}
+
+val SudoicDownloadFormatKey = stringPreferencesKey("sudoicDownloadFormat")
+val DownloadOnWifiOnlyKey = booleanPreferencesKey("downloadOnWifiOnly")
+
+val AutoBackupEnabledKey = booleanPreferencesKey("autoBackupEnabled")
+val AutoBackupFolderKey = stringPreferencesKey("autoBackupFolder")
+val AutoBackupIntervalHoursKey = intPreferencesKey("autoBackupIntervalHours")
+val AutoBackupKeepKey = intPreferencesKey("autoBackupKeep")
+val AutoBackupLastRunKey = longPreferencesKey("autoBackupLastRun")
+val AutoBackupLastFolderKey = stringPreferencesKey("autoBackupLastFolder")
+val AutoBackupLastResultKey = stringPreferencesKey("autoBackupLastResult")
