@@ -85,6 +85,7 @@ interface MusicBackend {
         query: String,
         filter: SearchFilter? = null,
         useAccountContext: Boolean = true,
+        localeOverride: YouTubeLocale? = null,
     ): Result<SearchResult>
 
     suspend fun searchContinuation(

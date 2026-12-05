@@ -11,6 +11,7 @@ import moe.rukamori.archivetune.innertube.models.MusicShelfRenderer
 import moe.rukamori.archivetune.innertube.models.SearchSuggestions
 import moe.rukamori.archivetune.innertube.models.YTItem
 import moe.rukamori.archivetune.innertube.models.YouTubeClient.Companion.WEB_REMIX
+import moe.rukamori.archivetune.innertube.models.YouTubeLocale
 import moe.rukamori.archivetune.innertube.models.getContinuation
 import moe.rukamori.archivetune.innertube.models.getItems
 import moe.rukamori.archivetune.innertube.models.response.GetSearchSuggestionsResponse
@@ -113,6 +114,7 @@ object SearchClient : YouTubeSearchFacade {
         query: String,
         filter: SearchFilter?,
         useAccountContext: Boolean,
+        localeOverride: YouTubeLocale?,
     ): Result<SearchResult> =
         runCatching {
             val response =
@@ -122,6 +124,7 @@ object SearchClient : YouTubeSearchFacade {
                         query = query,
                         params = filter?.value,
                         useAccountContext = useAccountContext,
+                        localeOverride = localeOverride,
                     ).body<SearchResponse>()
             val contents =
                 response.contents
@@ -133,6 +136,16 @@ object SearchClient : YouTubeSearchFacade {
                     ?.sectionListRenderer
                     ?.contents
                     .orEmpty()
+            val topCardItems =
+                contents.flatMap { content ->
+                    content.musicCardShelfRenderer?.let { renderer ->
+                        listOfNotNull(SearchSummaryPage.fromMusicCardShelfRenderer(renderer)) +
+                            renderer.contents
+                                ?.mapNotNull { it.musicResponsiveListItemRenderer }
+                                ?.mapNotNull { SearchPage.toYTItem(it) }
+                                .orEmpty()
+                    }.orEmpty()
+                }
             val shelves =
                 contents.flatMap { content ->
                     buildList {
@@ -150,13 +163,13 @@ object SearchClient : YouTubeSearchFacade {
                         ?.mapNotNull { it.musicResponsiveListItemRenderer }
                         .orEmpty()
                 }
+            val shelfItems =
+                shelves
+                    .flatMap { it.contents?.getItems().orEmpty() }
+                    .plus(inlineItems)
+                    .mapNotNull { SearchPage.toYTItem(it) }
             SearchResult(
-                items =
-                    shelves
-                        .flatMap { it.contents?.getItems().orEmpty() }
-                        .plus(inlineItems)
-                        .mapNotNull { SearchPage.toYTItem(it) }
-                        .distinctBy { it.id },
+                items = (topCardItems + shelfItems).distinctBy { it.id },
                 continuation =
                     shelves
                         .asSequence()
