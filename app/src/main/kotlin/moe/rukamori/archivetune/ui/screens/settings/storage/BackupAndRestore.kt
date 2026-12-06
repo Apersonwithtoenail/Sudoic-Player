@@ -111,7 +111,6 @@ import moe.rukamori.archivetune.ui.utils.backToMain
 import moe.rukamori.archivetune.utils.rememberPreference
 import moe.rukamori.archivetune.utils.resetAuthWebViewSession
 import moe.rukamori.archivetune.storage.BackupCategory
-import android.content.Intent
 import moe.rukamori.archivetune.constants.AutoBackupEnabledKey
 import moe.rukamori.archivetune.constants.AutoBackupFolderKey
 import moe.rukamori.archivetune.constants.AutoBackupIntervalHoursKey
@@ -120,7 +119,6 @@ import moe.rukamori.archivetune.constants.AutoBackupLastResultKey
 import moe.rukamori.archivetune.storage.BackupRestoreViewModel
 import moe.rukamori.archivetune.storage.SudoicAutoBackup
 import moe.rukamori.archivetune.ui.component.ListPreference
-import moe.rukamori.archivetune.ui.component.SwitchPreference
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import moe.rukamori.archivetune.ui.settings.SettingsDimensions
