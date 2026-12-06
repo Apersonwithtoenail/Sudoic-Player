@@ -111,7 +111,16 @@ import moe.rukamori.archivetune.ui.utils.backToMain
 import moe.rukamori.archivetune.utils.rememberPreference
 import moe.rukamori.archivetune.utils.resetAuthWebViewSession
 import moe.rukamori.archivetune.storage.BackupCategory
+import android.content.Intent
+import moe.rukamori.archivetune.constants.AutoBackupEnabledKey
+import moe.rukamori.archivetune.constants.AutoBackupFolderKey
+import moe.rukamori.archivetune.constants.AutoBackupIntervalHoursKey
+import moe.rukamori.archivetune.constants.AutoBackupKeepKey
+import moe.rukamori.archivetune.constants.AutoBackupLastResultKey
 import moe.rukamori.archivetune.storage.BackupRestoreViewModel
+import moe.rukamori.archivetune.storage.SudoicAutoBackup
+import moe.rukamori.archivetune.ui.component.ListPreference
+import moe.rukamori.archivetune.ui.component.SwitchPreference
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import moe.rukamori.archivetune.ui.settings.SettingsDimensions
@@ -157,6 +166,17 @@ fun BackupAndRestore(
     val backupRestoreProgress by viewModel.backupRestoreProgress.collectAsStateWithLifecycle()
     val spotifyState by spotifyAccountViewModel.uiState.collectAsStateWithLifecycle()
     val (showSpotifyPlaylists, onShowSpotifyPlaylistsChange) = rememberPreference(ShowSpotifyPlaylistsKey, false)
+    val (autoBackupEnabled, onAutoBackupEnabledChange) = rememberPreference(AutoBackupEnabledKey, false)
+    val (autoBackupFolder, onAutoBackupFolderChange) = rememberPreference(AutoBackupFolderKey, "")
+    val (autoBackupIntervalHours, onAutoBackupIntervalHoursChange) = rememberPreference(
+        AutoBackupIntervalHoursKey,
+        SudoicAutoBackup.DEFAULT_INTERVAL_HOURS,
+    )
+    val (autoBackupKeep, onAutoBackupKeepChange) = rememberPreference(
+        AutoBackupKeepKey,
+        SudoicAutoBackup.DEFAULT_KEEP,
+    )
+    val (autoBackupLastResult, _) = rememberPreference(AutoBackupLastResultKey, "")
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -167,6 +187,21 @@ fun BackupAndRestore(
         }
     }
 
+    val autoBackupFolderLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            if (uri != null) {
+                runCatching {
+                    context.contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                    )
+                }
+                onAutoBackupFolderChange(uri.toString())
+                if (autoBackupEnabled) {
+                    SudoicAutoBackup.syncSchedule(context, true, autoBackupIntervalHours, autoBackupKeep)
+                }
+            }
+        }
     val backupLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
             if (uri != null) {
@@ -271,6 +306,73 @@ fun BackupAndRestore(
                     )
                 }
             }
+
+        PreferenceGroup(title = "Scheduled Local Backups") {
+            item {
+                SwitchPreference(
+                    title = { Text("Enable auto-backup") },
+                    description = "Automatically back up database and settings in the background",
+                    checked = autoBackupEnabled,
+                    onCheckedChange = { enabled ->
+                        onAutoBackupEnabledChange(enabled)
+                        SudoicAutoBackup.syncSchedule(context, enabled, autoBackupIntervalHours, autoBackupKeep)
+                    },
+                )
+            }
+            item {
+                PreferenceEntry(
+                    title = { Text("Backup folder") },
+                    description = if (autoBackupFolder.isBlank()) "Tap to choose a folder" else autoBackupFolder,
+                    icon = { Icon(painterResource(R.drawable.backup), null) },
+                    onClick = { autoBackupFolderLauncher.launch(null) },
+                )
+            }
+            item {
+                ListPreference(
+                    title = { Text("Backup interval") },
+                    selectedValue = autoBackupIntervalHours,
+                    values = listOf(6, 12, 24, 72, 168),
+                    valueText = { hours ->
+                        when (hours) {
+                            6 -> "Every 6 hours"
+                            12 -> "Every 12 hours"
+                            24 -> "Daily (24 hours)"
+                            72 -> "Every 3 days"
+                            168 -> "Weekly"
+                            else -> "Every $hours hours"
+                        }
+                    },
+                    onValueSelected = { hours ->
+                        onAutoBackupIntervalHoursChange(hours)
+                        if (autoBackupEnabled) {
+                            SudoicAutoBackup.syncSchedule(context, true, hours, autoBackupKeep)
+                        }
+                    },
+                )
+            }
+            item {
+                ListPreference(
+                    title = { Text("Copies to keep") },
+                    selectedValue = autoBackupKeep,
+                    values = listOf(1, 3, 5, 10, 20),
+                    valueText = { count -> if (count == 1) "1 backup" else "$count backups" },
+                    onValueSelected = { keep ->
+                        onAutoBackupKeepChange(keep)
+                        if (autoBackupEnabled) {
+                            SudoicAutoBackup.syncSchedule(context, true, autoBackupIntervalHours, keep)
+                        }
+                    },
+                )
+            }
+            item {
+                PreferenceEntry(
+                    title = { Text("Back up now") },
+                    description = autoBackupLastResult.ifBlank { "Run a scheduled backup immediately" },
+                    icon = { Icon(painterResource(R.drawable.restore), null) },
+                    onClick = { SudoicAutoBackup.runNow(context) },
+                )
+            }
+        }
         }
 
     if (showBackupOptionsDialog) {

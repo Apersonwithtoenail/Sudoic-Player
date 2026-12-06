@@ -87,7 +87,10 @@ import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.MaxCanvasCacheSizeKey
 import moe.rukamori.archivetune.constants.MaxImageCacheSizeKey
 import moe.rukamori.archivetune.constants.MaxSongCacheSizeKey
+import moe.rukamori.archivetune.constants.DownloadOnWifiOnlyKey
 import moe.rukamori.archivetune.constants.SmartTrimmerKey
+import moe.rukamori.archivetune.constants.SudoicDownloadFormat
+import moe.rukamori.archivetune.constants.SudoicDownloadFormatKey
 import moe.rukamori.archivetune.di.CanvasCache
 import moe.rukamori.archivetune.extensions.directorySizeBytes
 import moe.rukamori.archivetune.extensions.tryOrNull
@@ -187,6 +190,19 @@ fun StorageSettings(
     val (smartTrimmer, onSmartTrimmerChange) =
         rememberPreference(
             key = SmartTrimmerKey,
+            defaultValue = false,
+        )
+    val (downloadFormatName, onDownloadFormatNameChange) =
+        rememberPreference(
+            key = SudoicDownloadFormatKey,
+            defaultValue = SudoicDownloadFormat.ORIGINAL.name,
+        )
+    val selectedDownloadFormat =
+        SudoicDownloadFormat.entries.firstOrNull { it.name == downloadFormatName }
+            ?: SudoicDownloadFormat.ORIGINAL
+    val (downloadOnWifiOnly, onDownloadOnWifiOnlyChange) =
+        rememberPreference(
+            key = DownloadOnWifiOnlyKey,
             defaultValue = false,
         )
     val (maxImageCacheSize, onMaxImageCacheSizeChange) =
@@ -345,6 +361,23 @@ fun StorageSettings(
             )
 
             PreferenceGroup(title = stringResource(R.string.downloaded_songs)) {
+                item {
+                    ListPreference(
+                        title = { Text("Export format") },
+                        selectedValue = selectedDownloadFormat,
+                        values = SudoicDownloadFormat.entries,
+                        valueText = { it.label },
+                        onValueSelected = { onDownloadFormatNameChange(it.name) },
+                    )
+                }
+                item {
+                    SwitchPreference(
+                        title = { Text("Download on Wi-Fi only") },
+                        description = "Pause active downloads on mobile data and resume on Wi-Fi",
+                        checked = downloadOnWifiOnly,
+                        onCheckedChange = onDownloadOnWifiOnlyChange,
+                    )
+                }
                 item {
                     PreferenceEntry(
                         title = { Text(stringResource(R.string.clear_all_downloads)) },
