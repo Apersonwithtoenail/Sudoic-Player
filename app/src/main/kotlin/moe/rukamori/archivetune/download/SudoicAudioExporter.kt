@@ -20,7 +20,22 @@ import androidx.media3.datasource.DataSourceInputStream
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
+import de.sciss.jump3r.mp3.BitStream
+import de.sciss.jump3r.mp3.GainAnalysis
+import de.sciss.jump3r.mp3.GetAudio
+import de.sciss.jump3r.mp3.ID3Tag
 import de.sciss.jump3r.mp3.Lame
+import de.sciss.jump3r.mp3.Parse
+import de.sciss.jump3r.mp3.Presets
+import de.sciss.jump3r.mp3.Quantize
+import de.sciss.jump3r.mp3.QuantizePVT
+import de.sciss.jump3r.mp3.Reservoir
+import de.sciss.jump3r.mp3.Takehiro
+import de.sciss.jump3r.mp3.VBRTag
+import de.sciss.jump3r.mp3.Version
+import de.sciss.jump3r.mpg.Common
+import de.sciss.jump3r.mpg.Interface
+import de.sciss.jump3r.mpg.MPGLib
 import moe.rukamori.archivetune.constants.SudoicDownloadFormat
 import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
@@ -100,7 +115,7 @@ internal object SudoicAudioExporter {
                 }
                 SudoicDownloadFormat.MP3 -> {
                     val outMp3 = File.createTempFile("out_", ".mp3", workDir)
-                    encodeMp3(rawTemp, outMp3, bitrateKbps = 256)
+                    encodeMp3(rawTemp, outMp3, bitrateKbps = 256, title = title, artist = artist, album = album)
                     encodedTemp = outMp3
                     outMp3
                 }
@@ -574,48 +589,151 @@ internal object SudoicAudioExporter {
         return crc
     }
 
-    private fun encodeMp3(sourceFile: File, outFile: File, bitrateKbps: Int) {
-        val lame = Lame().apply {
-            setInSampleRate(48000)
-            setNumChannels(2)
-            setOutSampleRate(48000)
-            setBitrate(bitrateKbps)
-            setQuality(2)
+    private fun buildId3v23Tag(title: String, artist: String, album: String): ByteArray {
+        fun textFrame(id: String, value: String): ByteArray {
+            val clean = value.replace('\u0000', ' ')
+            val (enc, textBytes) = if (clean.all { it.code <= 0xFF }) {
+                0 to clean.toByteArray(Charsets.ISO_8859_1)
+            } else {
+                1 to (byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + clean.toByteArray(Charsets.UTF_16LE))
+            }
+            val body = byteArrayOf(enc.toByte()) + textBytes
+            val out = ByteArrayOutputStream(10 + body.size)
+            out.write(id.toByteArray(Charsets.ISO_8859_1))
+            out.write((body.size ushr 24) and 0xFF)
+            out.write((body.size ushr 16) and 0xFF)
+            out.write((body.size ushr 8) and 0xFF)
+            out.write(body.size and 0xFF)
+            out.write(0)
+            out.write(0)
+            out.write(body)
+            return out.toByteArray()
         }
+        val frames = ByteArrayOutputStream().apply {
+            write(textFrame("TIT2", title))
+            if (artist.isNotBlank()) write(textFrame("TPE1", artist))
+            if (album.isNotBlank()) write(textFrame("TALB", album))
+        }.toByteArray()
+        val size = frames.size
+        val out = ByteArrayOutputStream(10 + size)
+        out.write("ID3".toByteArray(Charsets.ISO_8859_1))
+        out.write(3)
+        out.write(0)
+        out.write(0)
+        out.write((size shr 21) and 0x7F)
+        out.write((size shr 14) and 0x7F)
+        out.write((size shr 7) and 0x7F)
+        out.write(size and 0x7F)
+        out.write(frames)
+        return out.toByteArray()
+    }
+
+    private fun encodeMp3(
+        sourceFile: File,
+        outFile: File,
+        bitrateKbps: Int,
+        title: String,
+        artist: String,
+        album: String,
+    ) {
+        val lame = Lame()
+        val getAudio = GetAudio()
+        val gain = GainAnalysis()
+        val bitStream = BitStream()
+        val presets = Presets()
+        val quantizePvt = QuantizePVT()
+        val quantize = Quantize()
+        val vbr = VBRTag()
+        val version = Version()
+        val id3 = ID3Tag()
+        val reservoir = Reservoir()
+        val takehiro = Takehiro()
+        val parse = Parse()
+        val mpg = MPGLib()
+        val decoder = Interface()
+        val common = Common()
+        lame.setModules(gain, bitStream, presets, quantizePvt, quantize, vbr, version, id3, mpg)
+        bitStream.setModules(gain, mpg, version, vbr)
+        id3.setModules(bitStream, version)
+        presets.setModules(lame)
+        quantize.setModules(bitStream, reservoir, quantizePvt, takehiro)
+        quantizePvt.setModules(takehiro, reservoir, lame.enc.psy)
+        reservoir.setModules(bitStream)
+        takehiro.setModules(quantizePvt)
+        vbr.setModules(lame, bitStream, version)
+        getAudio.setModules(parse, mpg)
+        parse.setModules(version, id3, presets)
+        mpg.setModules(decoder, common)
+        decoder.setModules(vbr, common)
+
+        val flags = lame.lame_init()
         var configured = false
-        val mp3Buf = ByteArray(16_384)
-        BufferedOutputStream(FileOutputStream(outFile), 65_536).use { mp3Out ->
-            decodeToPcm16(sourceFile) { chunk, sampleRate, channels ->
-                if (!configured) {
-                    lame.setInSampleRate(sampleRate)
-                    lame.setNumChannels(channels)
-                    lame.setOutSampleRate(sampleRate)
-                    lame.initParams()
-                    configured = true
+        var left = IntArray(0)
+        var right = IntArray(0)
+        var mp3Buf = ByteArray(16_384)
+        val tagBytes = buildId3v23Tag(title, artist, album)
+
+        try {
+            BufferedOutputStream(FileOutputStream(outFile), 65_536).use { mp3Out ->
+                mp3Out.write(tagBytes)
+                decodeToPcm16(sourceFile) { chunk, sampleRate, channels ->
+                    val chSafe = channels.coerceIn(1, 2)
+                    val frames = chunk.size / (chSafe * 2)
+                    if (frames <= 0) return@decodeToPcm16
+                    if (!configured) {
+                        flags.num_channels = chSafe
+                        flags.in_samplerate = sampleRate
+                        flags.brate = bitrateKbps
+                        flags.quality = 3
+                        flags.bWriteVbrTag = true
+                        id3.id3tag_init(flags)
+                        flags.write_id3tag_automatic = false
+                        flags.findReplayGain = false
+                        val res = lame.lame_init_params(flags)
+                        if (res < 0) throw IOException("LAME refused $bitrateKbps kbps at $sampleRate Hz ($res)")
+                        configured = true
+                    }
+                    if (left.size < frames) {
+                        left = IntArray(frames)
+                        right = if (chSafe == 2) IntArray(frames) else left
+                    }
+                    val bb = ByteBuffer.wrap(chunk).order(ByteOrder.LITTLE_ENDIAN)
+                    if (chSafe == 2) {
+                        for (i in 0 until frames) {
+                            left[i] = bb.short.toInt() shl 16
+                            right[i] = bb.short.toInt() shl 16
+                        }
+                    } else {
+                        for (i in 0 until frames) {
+                            left[i] = bb.short.toInt() shl 16
+                        }
+                    }
+                    val room = (1.25 * frames + 7200).toInt()
+                    if (mp3Buf.size < room) mp3Buf = ByteArray(room)
+                    val written = lame.lame_encode_buffer_int(flags, left, right, frames, mp3Buf, 0, mp3Buf.size)
+                    if (written < 0) throw IOException("LAME encode failed ($written)")
+                    if (written > 0) mp3Out.write(mp3Buf, 0, written)
                 }
-                val chSafe = channels.coerceIn(1, 2)
-                val samplesPerChannel = chunk.size / (chSafe * 2)
-                val left = ShortArray(samplesPerChannel)
-                val right = ShortArray(samplesPerChannel)
-                val bb = ByteBuffer.wrap(chunk).order(ByteOrder.LITTLE_ENDIAN)
-                for (i in 0 until samplesPerChannel) {
-                    val l = bb.short
-                    val r = if (chSafe == 2) bb.short else l
-                    left[i] = l
-                    right[i] = r
+                if (configured) {
+                    if (mp3Buf.size < 16_384) mp3Buf = ByteArray(16_384)
+                    val flushed = lame.lame_encode_flush(flags, mp3Buf, 0, mp3Buf.size)
+                    if (flushed < 0) throw IOException("LAME flush failed ($flushed)")
+                    if (flushed > 0) mp3Out.write(mp3Buf, 0, flushed)
                 }
-                val encoded = lame.encodeBuffer(left, right, samplesPerChannel, mp3Buf)
-                if (encoded > 0) {
-                    mp3Out.write(mp3Buf, 0, encoded)
-                }
+                mp3Out.flush()
             }
             if (configured) {
-                val flushed = lame.encodeFlush(mp3Buf)
-                if (flushed > 0) {
-                    mp3Out.write(mp3Buf, 0, flushed)
+                val vbrFrame = ByteArray(VBRTag.MAXFRAMESIZE)
+                val vbrSize = vbr.getLameTagFrame(flags, vbrFrame)
+                if (vbrSize in 1..vbrFrame.size) {
+                    RandomAccessFile(outFile, "rw").use { raf ->
+                        raf.seek(tagBytes.size.toLong())
+                        raf.write(vbrFrame, 0, vbrSize)
+                    }
                 }
             }
-            mp3Out.flush()
+        } finally {
+            runCatching { lame.lame_close(flags) }
         }
     }
 

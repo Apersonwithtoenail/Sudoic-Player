@@ -149,7 +149,7 @@ object SudoicAutoBackup {
         }
 
         val now = LocalDateTime.now()
-        val finalName = SudoicAutoBackupPolicy.fileName(APP_PREFIX, InternalDatabase.VERSION, now)
+        val finalName = SudoicAutoBackupPolicy.fileName(APP_PREFIX, db.openHelper.readableDatabase.version, now)
         val tempName = SudoicAutoBackupPolicy.partialName(finalName)
         val tempFile = tree.createFile("application/octet-stream", tempName)
         if (tempFile == null) {
