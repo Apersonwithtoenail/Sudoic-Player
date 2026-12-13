@@ -26,13 +26,21 @@ val discordApplicationId =
         ).trim()
 val discordApplicationIdLong = discordApplicationId.toLongOrNull() ?: 1165706613961789445L
 val discordRedirectScheme = "discord-$discordApplicationId"
-val releaseKeystoreFile = rootProject.file("app/keystore/release.keystore")
+val releaseKeystoreFile =
+    listOf(
+        rootProject.file("app/keystore/release.keystore"),
+        rootProject.file("app/my-release-key.jks"),
+    ).firstOrNull { it.isFile } ?: rootProject.file("app/keystore/release.keystore")
 val releaseStorePassword =
     localProperties.getProperty("STORE_PASSWORD")?.takeIf { it.isNotBlank() }
+        ?: localProperties.getProperty("KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
         ?: System.getenv("STORE_PASSWORD")?.takeIf { it.isNotBlank() }
+        ?: System.getenv("KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
 val releaseKeyAlias =
     localProperties.getProperty("ALIAS")?.takeIf { it.isNotBlank() }
+        ?: localProperties.getProperty("KEY_ALIAS")?.takeIf { it.isNotBlank() }
         ?: System.getenv("ALIAS")?.takeIf { it.isNotBlank() }
+        ?: System.getenv("KEY_ALIAS")?.takeIf { it.isNotBlank() }
 val releaseKeyPassword =
     localProperties.getProperty("KEY_PASSWORD")?.takeIf { it.isNotBlank() }
         ?: System.getenv("KEY_PASSWORD")?.takeIf { it.isNotBlank() }
