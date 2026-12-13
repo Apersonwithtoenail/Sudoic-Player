@@ -28,7 +28,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -72,6 +75,7 @@ import moe.rukamori.archivetune.constants.StopMusicOnTaskClearKey
 import moe.rukamori.archivetune.constants.WakelockKey
 import moe.rukamori.archivetune.sponsorblock.normalizeSponsorBlockApiUrl
 import moe.rukamori.archivetune.ui.component.TextFieldDialog
+import moe.rukamori.archivetune.ui.menu.EqualizerDialog
 import moe.rukamori.archivetune.ui.screens.settings.components.YumaSettingsScaffold
 import moe.rukamori.archivetune.ui.theme.TestThemeWrapper
 import moe.rukamori.archivetune.ui.theme.ThemePreviews
@@ -188,7 +192,9 @@ fun PlayerSettings(navController: NavController) {
         }
     )
 
-    val onEqualizerClick = remember(context) {
+    var showEqualizerDialog by rememberSaveable { mutableStateOf(false) }
+
+    val openSystemEqualizer = remember(context) {
         {
             val intent = Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL)
             if (intent.resolveActivity(context.packageManager) != null) {
@@ -196,11 +202,24 @@ fun PlayerSettings(navController: NavController) {
             } else {
                 Toast.makeText(
                     context,
-                    context.getString(R.string.equalizer),
+                    context.getString(R.string.system_equalizer_not_found),
                     Toast.LENGTH_SHORT,
                 ).show()
             }
         }
+    }
+
+    val onEqualizerClick = remember {
+        {
+            showEqualizerDialog = true
+        }
+    }
+
+    if (showEqualizerDialog) {
+        EqualizerDialog(
+            onDismiss = { showEqualizerDialog = false },
+            openSystemEqualizer = openSystemEqualizer,
+        )
     }
 
     val state = PlayerSettingsUiState(

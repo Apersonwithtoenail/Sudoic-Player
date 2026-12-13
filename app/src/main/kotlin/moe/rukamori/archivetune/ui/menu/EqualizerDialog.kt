@@ -39,6 +39,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import moe.rukamori.archivetune.ui.main.LocalPlayerConnection
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.playback.EqProfilesPayload
+import moe.rukamori.archivetune.playback.SoftwareEqDefaults
+import moe.rukamori.archivetune.ui.menu.equalizer.AutoEqSearchDialog
 import moe.rukamori.archivetune.ui.menu.equalizer.EqualizerDialogContent
 import moe.rukamori.archivetune.ui.menu.equalizer.EqualizerManageProfilesDialog
 import moe.rukamori.archivetune.ui.menu.equalizer.EqualizerSaveProfileDialog
@@ -60,18 +62,21 @@ fun EqualizerDialog(
     openSystemEqualizer: () -> Unit,
 ) {
     val context = LocalContext.current
-    val playerConnection = LocalPlayerConnection.current ?: return
-    val eqCapabilities by playerConnection.service.eqCapabilities.collectAsStateWithLifecycle()
+    val playerConnection = LocalPlayerConnection.current
+    val serviceCapsState = playerConnection?.service?.eqCapabilities?.collectAsStateWithLifecycle()
 
     val eqState = rememberEqualizerState()
 
-    val caps = eqCapabilities
-    val bandCount = caps?.bandCount ?: 0
-    val minMb = caps?.minBandLevelMb ?: -1500
-    val maxMb = caps?.maxBandLevelMb ?: 1500
+    val caps = serviceCapsState?.value ?: SoftwareEqDefaults.capabilities
+    val bandCount = caps.bandCount
+    val minMb = caps.minBandLevelMb
+    val maxMb = caps.maxBandLevelMb
 
     var outputGainLocal by rememberSaveable { mutableIntStateOf(eqState.outputGainMb) }
     LaunchedEffect(eqState.outputGainMb) { outputGainLocal = eqState.outputGainMb }
+
+    var volumeBoostLocal by rememberSaveable { mutableIntStateOf(eqState.volumeBoostPercent) }
+    LaunchedEffect(eqState.volumeBoostPercent) { volumeBoostLocal = eqState.volumeBoostPercent }
 
     var bassBoostStrengthLocal by rememberSaveable { mutableIntStateOf(eqState.bassBoostStrength) }
     LaunchedEffect(eqState.bassBoostStrength) { bassBoostStrengthLocal = eqState.bassBoostStrength }
@@ -88,7 +93,7 @@ fun EqualizerDialog(
     val (currentProfileTitle, currentProfileSupportingText) =
         resolveProfileTitleAndSubtitle(
             selectedProfileId = eqState.selectedProfileId,
-            systemPresets = caps?.systemPresets,
+            systemPresets = caps.systemPresets,
             profiles = profiles,
             flatString = stringResource(R.string.eq_flat),
             manualString = stringResource(R.string.eq_manual),
@@ -98,6 +103,7 @@ fun EqualizerDialog(
         )
 
     val coroutineScope = rememberCoroutineScope()
+    var showAutoEqDialog by rememberSaveable { mutableStateOf(false) }
     var showSaveProfileDialog by rememberSaveable { mutableStateOf(false) }
     var showManageProfilesDialog by rememberSaveable { mutableStateOf(false) }
     var pendingExportProfileJson by rememberSaveable { mutableStateOf<String?>(null) }
@@ -126,10 +132,28 @@ fun EqualizerDialog(
             },
         )
 
+    AutoEqSearchDialog(
+        isVisible = showAutoEqDialog,
+        onApplyProfile = { autoEqProfile ->
+            val updatedPayload =
+                EqProfilesPayload(
+                    profiles =
+                        (profiles.filterNot { it.id == autoEqProfile.id } + autoEqProfile)
+                            .sortedBy { it.name.lowercase() },
+                )
+            applyProfileToEqualizer(eqState, autoEqProfile, updatedPayload)
+        },
+        onImportFileClick = {
+            showAutoEqDialog = false
+            importFileLauncher.launch(arrayOf("text/plain", "application/json", "*/*"))
+        },
+        onDismiss = { showAutoEqDialog = false },
+    )
+
     EqualizerSaveProfileDialog(
         isVisible = showSaveProfileDialog,
         profiles = profiles,
-        bandCenterFreqHz = caps?.centerFreqHz.orEmpty(),
+        bandCenterFreqHz = caps.centerFreqHz,
         bandLevelsMb = bandLevelsMb,
         outputGainMb = eqState.outputGainMb,
         bassBoostStrength = eqState.bassBoostStrength,
@@ -202,20 +226,41 @@ fun EqualizerDialog(
                     maxMb = maxMb,
                     outputGainEnabled = eqState.outputGainEnabled,
                     outputGainLocal = outputGainLocal,
+                    volumeBoostLocal = volumeBoostLocal,
+                    softLimiterEnabled = eqState.softLimiterEnabled,
                     bassBoostEnabled = eqState.bassBoostEnabled,
                     bassBoostStrengthLocal = bassBoostStrengthLocal,
                     virtualizerEnabled = eqState.virtualizerEnabled,
                     virtualizerStrengthLocal = virtualizerStrengthLocal,
-                    playerConnection = playerConnection,
                     onEnabledChange = {
                         eqState.setEqEnabled(it)
                         if (it && eqState.selectedProfileId.isBlank()) eqState.setSelectedProfileId("manual")
                     },
                     onOpenSystemEqualizer = openSystemEqualizer,
-                    onSelectProfileId = { eqState.setSelectedProfileId(it) },
+                    onApplyFlatPreset = {
+                        if (playerConnection != null) {
+                            playerConnection.service.applyEqFlatPreset()
+                        } else {
+                            eqState.setEqEnabled(true)
+                            eqState.setBandLevelsRaw(encodeBandLevelsMb(List(bandCount) { 0 }))
+                        }
+                        eqState.setSelectedProfileId("flat")
+                    },
+                    onApplyBuiltInPreset = { index ->
+                        if (playerConnection != null) {
+                            playerConnection.service.applySystemEqPreset(index)
+                        } else {
+                            SoftwareEqDefaults.builtInPresets.getOrNull(index)?.let { preset ->
+                                eqState.setEqEnabled(true)
+                                eqState.setBandLevelsRaw(encodeBandLevelsMb(preset.bandLevelsMb))
+                            }
+                        }
+                        eqState.setSelectedProfileId("system:$index")
+                    },
+                    onShowAutoEq = { showAutoEqDialog = true },
                     onShowManageProfiles = { showManageProfilesDialog = true },
                     onShowSaveProfile = { showSaveProfileDialog = true },
-                    onImportClick = { importFileLauncher.launch(arrayOf("application/json")) },
+                    onImportClick = { importFileLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
                     onResetBands = {
                         eqState.setSelectedProfileId("manual")
                         eqState.setBandLevelsRaw(encodeBandLevelsMb(List(bandCount) { 0 }))
@@ -234,6 +279,9 @@ fun EqualizerDialog(
                         eqState.setSelectedProfileId("manual")
                         eqState.setOutputGainMb(it)
                     },
+                    onVolumeBoostLocalChange = { volumeBoostLocal = it },
+                    onVolumeBoostFinished = { eqState.setVolumeBoostPercent(it) },
+                    onSoftLimiterEnabledChange = { eqState.setSoftLimiterEnabled(it) },
                     onBassBoostEnabledChange = {
                         eqState.setSelectedProfileId("manual")
                         eqState.setBassBoostEnabled(it)

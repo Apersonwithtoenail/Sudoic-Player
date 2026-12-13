@@ -25,6 +25,7 @@ import moe.rukamori.archivetune.audiodsp.DeckController
 import moe.rukamori.archivetune.audiodsp.DjFilterAudioProcessor
 import moe.rukamori.archivetune.audiodsp.DualForwardingPlayer
 import moe.rukamori.archivetune.audiodsp.DualPlayerRoleHolder
+import moe.rukamori.archivetune.audiodsp.TenBandEqAudioProcessor
 import moe.rukamori.archivetune.extensions.setOffloadEnabled
 import moe.rukamori.archivetune.innertube.YouTube
 import moe.rukamori.archivetune.playback.PlaybackConstants
@@ -66,6 +67,7 @@ class PlayerEngineHolder {
         get() = if (isControllerInitialized) (controller as? ExoDeckController)?.reserveCrossfadePlayer else null
 
     val djFilterByPlayer = ConcurrentHashMap<ExoPlayer, DjFilterAudioProcessor>()
+    val eqProcessorByPlayer = ConcurrentHashMap<ExoPlayer, TenBandEqAudioProcessor>()
 
     val mediaOkHttpClient: OkHttpClient by lazy {
         OkHttpClient
@@ -160,6 +162,7 @@ class PlayerEngineHolder {
 
     fun removeDjFilterFromLocalPlayer() {
         runCatching { djFilterByPlayer.remove(localPlayer) }
+        runCatching { eqProcessorByPlayer.remove(localPlayer) }
     }
 
     fun transferAudioEffects(to: ExoPlayer, listener: Player.Listener) {
@@ -215,7 +218,11 @@ class PlayerEngineHolder {
             ).setPrioritizeTimeOverSizeThresholds(true)
             .build()
 
-    fun createRenderersFactory(context: Context, djFilter: DjFilterAudioProcessor) =
+    fun createRenderersFactory(
+        context: Context,
+        djFilter: DjFilterAudioProcessor,
+        eqProcessor: TenBandEqAudioProcessor,
+    ) =
         object : DefaultRenderersFactory(context) {
             override fun buildAudioSink(
                 context: Context,
@@ -226,7 +233,7 @@ class PlayerEngineHolder {
                 .setEnableFloatOutput(false)
                 .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                 .setAudioProcessorChain(
-                    DefaultAudioSink.DefaultAudioProcessorChain(djFilter),
+                    DefaultAudioSink.DefaultAudioProcessorChain(djFilter, eqProcessor),
                 ).build()
         }
 

@@ -39,6 +39,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.audiodsp.TenBandEqAudioProcessor
 import kotlin.math.roundToInt
 
 @Composable
@@ -46,8 +47,15 @@ internal fun PlayerVolumeCard(
     volume: Float,
     onVolumeChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
+    volumeBoostPercent: Int = TenBandEqAudioProcessor.MIN_VOLUME_BOOST_PERCENT,
+    onVolumeBoostChange: ((Int) -> Unit)? = null,
 ) {
     val safeVolume = volume.coerceIn(0f, 1f)
+    val safeBoost =
+        volumeBoostPercent.coerceIn(
+            TenBandEqAudioProcessor.MIN_VOLUME_BOOST_PERCENT,
+            TenBandEqAudioProcessor.MAX_VOLUME_BOOST_PERCENT,
+        )
 
     Surface(
         shape = RoundedCornerShape(28.dp),
@@ -109,8 +117,117 @@ internal fun PlayerVolumeCard(
                     )
                 }
             }
+
+            if (onVolumeBoostChange != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = stringResource(R.string.eq_volume_boost),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.weight(1f),
+                    )
+
+                    Text(
+                        text =
+                            if (safeBoost <= TenBandEqAudioProcessor.MIN_VOLUME_BOOST_PERCENT) {
+                                "100%"
+                            } else {
+                                "$safeBoost%"
+                            },
+                        style = MaterialTheme.typography.titleSmall,
+                        color =
+                            if (safeBoost > TenBandEqAudioProcessor.MIN_VOLUME_BOOST_PERCENT) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                    )
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                    ) {
+                        Text(
+                            text = "100%",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+
+                        VolumeBoostSlider(
+                            boostPercent = safeBoost,
+                            onBoostChange = onVolumeBoostChange,
+                            modifier = Modifier.weight(1f),
+                        )
+
+                        Text(
+                            text = "200%",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
         }
     }
+}
+
+@Composable
+@OptIn(ExperimentalMaterial3Api::class)
+private fun VolumeBoostSlider(
+    boostPercent: Int,
+    onBoostChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val minF = TenBandEqAudioProcessor.MIN_VOLUME_BOOST_PERCENT.toFloat()
+    val maxF = TenBandEqAudioProcessor.MAX_VOLUME_BOOST_PERCENT.toFloat()
+    var sliderValue by remember { mutableFloatStateOf(boostPercent.toFloat().coerceIn(minF, maxF)) }
+    var isDragging by remember { mutableStateOf(false) }
+
+    LaunchedEffect(boostPercent) {
+        if (!isDragging) sliderValue = boostPercent.toFloat().coerceIn(minF, maxF)
+    }
+
+    Slider(
+        value = sliderValue,
+        onValueChange = { updated ->
+            isDragging = true
+            val coerced = updated.coerceIn(minF, maxF)
+            sliderValue = coerced
+            onBoostChange(coerced.roundToInt())
+        },
+        onValueChangeFinished = { isDragging = false },
+        valueRange = minF..maxF,
+        modifier = modifier.height(32.dp),
+        thumb = {
+            Box(
+                modifier =
+                    Modifier
+                        .size(14.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary),
+            )
+        },
+        colors =
+            SliderDefaults.colors(
+                thumbColor = MaterialTheme.colorScheme.primary,
+                activeTrackColor = MaterialTheme.colorScheme.primary,
+                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                activeTickColor = Color.Transparent,
+                inactiveTickColor = Color.Transparent,
+            ),
+    )
 }
 
 @Composable

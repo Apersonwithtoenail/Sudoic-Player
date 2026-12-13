@@ -39,8 +39,8 @@ import moe.rukamori.archivetune.playback.PlayerConnection
 internal fun EqualizerPresetsSection(
     caps: EqCapabilities,
     selectedProfileId: String,
-    playerConnection: PlayerConnection,
-    onSelectProfileId: (String) -> Unit,
+    onApplyFlatPreset: () -> Unit,
+    onApplyBuiltInPreset: (Int) -> Unit,
 ) {
     EqSection(title = stringResource(R.string.eq_presets)) {
         Row(
@@ -52,10 +52,7 @@ internal fun EqualizerPresetsSection(
         ) {
             FilterChip(
                 selected = selectedProfileId == "flat",
-                onClick = {
-                    playerConnection.service.applyEqFlatPreset()
-                    onSelectProfileId("flat")
-                },
+                onClick = onApplyFlatPreset,
                 label = { Text(text = stringResource(R.string.eq_flat)) },
                 colors =
                     FilterChipDefaults.filterChipColors(
@@ -69,10 +66,7 @@ internal fun EqualizerPresetsSection(
             caps.systemPresets.forEachIndexed { index, name ->
                 FilterChip(
                     selected = selectedProfileId == "system:$index",
-                    onClick = {
-                        playerConnection.service.applySystemEqPreset(index)
-                        onSelectProfileId("system:$index")
-                    },
+                    onClick = { onApplyBuiltInPreset(index) },
                     label = {
                         Text(
                             text = name,
@@ -97,6 +91,7 @@ internal fun EqualizerPresetsSection(
 internal fun EqualizerProfilesSection(
     currentProfileTitle: String,
     eqEnabled: Boolean,
+    onShowAutoEq: () -> Unit,
     onShowManageProfiles: () -> Unit,
     onShowSaveProfile: () -> Unit,
     onImportClick: () -> Unit,
@@ -150,6 +145,9 @@ internal fun EqualizerProfilesSection(
                     .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            FilledTonalButton(onClick = onShowAutoEq) {
+                Text(text = stringResource(R.string.eq_autoeq))
+            }
             OutlinedButton(onClick = onShowManageProfiles) {
                 Text(text = stringResource(R.string.eq_manage))
             }

@@ -6,14 +6,17 @@ import moe.rukamori.archivetune.playback.MusicService
 import moe.rukamori.archivetune.playback.audio.AudioPolicyConstants
 
 import androidx.datastore.preferences.core.Preferences
+import moe.rukamori.archivetune.audiodsp.TenBandEqAudioProcessor
 import moe.rukamori.archivetune.constants.EqualizerBandLevelsMbKey
 import moe.rukamori.archivetune.constants.EqualizerBassBoostEnabledKey
 import moe.rukamori.archivetune.constants.EqualizerBassBoostStrengthKey
 import moe.rukamori.archivetune.constants.EqualizerEnabledKey
 import moe.rukamori.archivetune.constants.EqualizerOutputGainEnabledKey
 import moe.rukamori.archivetune.constants.EqualizerOutputGainMbKey
+import moe.rukamori.archivetune.constants.EqualizerSoftLimiterEnabledKey
 import moe.rukamori.archivetune.constants.EqualizerVirtualizerEnabledKey
 import moe.rukamori.archivetune.constants.EqualizerVirtualizerStrengthKey
+import moe.rukamori.archivetune.constants.EqualizerVolumeBoostPercentKey
 import moe.rukamori.archivetune.db.entities.FormatEntity
 import timber.log.Timber
 import java.util.concurrent.ConcurrentHashMap
@@ -25,11 +28,19 @@ internal fun MusicService.readEqSettingsFromPrefs(prefs: Preferences): EqSetting
         enabled = prefs[EqualizerEnabledKey] ?: false,
         bandLevelsMb = levels,
         outputGainEnabled = prefs[EqualizerOutputGainEnabledKey] ?: false,
-        outputGainMb = prefs[EqualizerOutputGainMbKey] ?: 0,
+        outputGainMb = (prefs[EqualizerOutputGainMbKey] ?: 0).coerceIn(
+            TenBandEqAudioProcessor.MIN_PREAMP_MB,
+            TenBandEqAudioProcessor.MAX_PREAMP_MB,
+        ),
         bassBoostEnabled = prefs[EqualizerBassBoostEnabledKey] ?: false,
         bassBoostStrength = (prefs[EqualizerBassBoostStrengthKey] ?: 0).coerceIn(0, 1000),
         virtualizerEnabled = prefs[EqualizerVirtualizerEnabledKey] ?: false,
         virtualizerStrength = (prefs[EqualizerVirtualizerStrengthKey] ?: 0).coerceIn(0, 1000),
+        volumeBoostPercent = (prefs[EqualizerVolumeBoostPercentKey] ?: TenBandEqAudioProcessor.MIN_VOLUME_BOOST_PERCENT).coerceIn(
+            TenBandEqAudioProcessor.MIN_VOLUME_BOOST_PERCENT,
+            TenBandEqAudioProcessor.MAX_VOLUME_BOOST_PERCENT,
+        ),
+        softLimiterEnabled = prefs[EqualizerSoftLimiterEnabledKey] ?: true,
     )
 }
 

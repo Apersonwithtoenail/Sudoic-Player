@@ -39,7 +39,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.playback.EqCapabilities
-import moe.rukamori.archivetune.playback.PlayerConnection
 
 @Composable
 internal fun EqualizerDialogContent(
@@ -54,14 +53,17 @@ internal fun EqualizerDialogContent(
     maxMb: Int,
     outputGainEnabled: Boolean,
     outputGainLocal: Int,
+    volumeBoostLocal: Int,
+    softLimiterEnabled: Boolean,
     bassBoostEnabled: Boolean,
     bassBoostStrengthLocal: Int,
     virtualizerEnabled: Boolean,
     virtualizerStrengthLocal: Int,
-    playerConnection: PlayerConnection,
     onEnabledChange: (Boolean) -> Unit,
     onOpenSystemEqualizer: () -> Unit,
-    onSelectProfileId: (String) -> Unit,
+    onApplyFlatPreset: () -> Unit,
+    onApplyBuiltInPreset: (Int) -> Unit,
+    onShowAutoEq: () -> Unit,
     onShowManageProfiles: () -> Unit,
     onShowSaveProfile: () -> Unit,
     onImportClick: () -> Unit,
@@ -71,6 +73,9 @@ internal fun EqualizerDialogContent(
     onOutputGainEnabledChange: (Boolean) -> Unit,
     onOutputGainLocalChange: (Int) -> Unit,
     onOutputGainFinished: (Int) -> Unit,
+    onVolumeBoostLocalChange: (Int) -> Unit,
+    onVolumeBoostFinished: (Int) -> Unit,
+    onSoftLimiterEnabledChange: (Boolean) -> Unit,
     onBassBoostEnabledChange: (Boolean) -> Unit,
     onBassBoostStrengthChange: (Int) -> Unit,
     onBassBoostFinished: (Int) -> Unit,
@@ -125,13 +130,14 @@ internal fun EqualizerDialogContent(
         EqualizerPresetsSection(
             caps = caps,
             selectedProfileId = selectedProfileId,
-            playerConnection = playerConnection,
-            onSelectProfileId = onSelectProfileId,
+            onApplyFlatPreset = onApplyFlatPreset,
+            onApplyBuiltInPreset = onApplyBuiltInPreset,
         )
 
         EqualizerProfilesSection(
             currentProfileTitle = currentProfileTitle,
             eqEnabled = eqEnabled,
+            onShowAutoEq = onShowAutoEq,
             onShowManageProfiles = onShowManageProfiles,
             onShowSaveProfile = onShowSaveProfile,
             onImportClick = onImportClick,
@@ -151,6 +157,8 @@ internal fun EqualizerDialogContent(
         EqualizerEffectsSections(
             outputGainEnabled = outputGainEnabled,
             outputGainLocal = outputGainLocal,
+            volumeBoostLocal = volumeBoostLocal,
+            softLimiterEnabled = softLimiterEnabled,
             bassBoostEnabled = bassBoostEnabled,
             bassBoostStrengthLocal = bassBoostStrengthLocal,
             virtualizerEnabled = virtualizerEnabled,
@@ -158,6 +166,9 @@ internal fun EqualizerDialogContent(
             onOutputGainEnabledChange = onOutputGainEnabledChange,
             onOutputGainLocalChange = onOutputGainLocalChange,
             onOutputGainFinished = onOutputGainFinished,
+            onVolumeBoostLocalChange = onVolumeBoostLocalChange,
+            onVolumeBoostFinished = onVolumeBoostFinished,
+            onSoftLimiterEnabledChange = onSoftLimiterEnabledChange,
             onBassBoostEnabledChange = onBassBoostEnabledChange,
             onBassBoostStrengthChange = onBassBoostStrengthChange,
             onBassBoostFinished = onBassBoostFinished,

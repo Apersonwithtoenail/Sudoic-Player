@@ -7,6 +7,7 @@
 package moe.rukamori.archivetune.ui.menu.equalizer
 
 import androidx.compose.runtime.Composable
+import moe.rukamori.archivetune.audiodsp.TenBandEqAudioProcessor
 import moe.rukamori.archivetune.constants.EqualizerBandLevelsMbKey
 import moe.rukamori.archivetune.constants.EqualizerBassBoostEnabledKey
 import moe.rukamori.archivetune.constants.EqualizerBassBoostStrengthKey
@@ -15,8 +16,10 @@ import moe.rukamori.archivetune.constants.EqualizerEnabledKey
 import moe.rukamori.archivetune.constants.EqualizerOutputGainEnabledKey
 import moe.rukamori.archivetune.constants.EqualizerOutputGainMbKey
 import moe.rukamori.archivetune.constants.EqualizerSelectedProfileIdKey
+import moe.rukamori.archivetune.constants.EqualizerSoftLimiterEnabledKey
 import moe.rukamori.archivetune.constants.EqualizerVirtualizerEnabledKey
 import moe.rukamori.archivetune.constants.EqualizerVirtualizerStrengthKey
+import moe.rukamori.archivetune.constants.EqualizerVolumeBoostPercentKey
 import moe.rukamori.archivetune.playback.EqProfile
 import moe.rukamori.archivetune.playback.EqProfilesPayload
 import moe.rukamori.archivetune.utils.rememberPreference
@@ -32,6 +35,10 @@ internal class EqualizerState(
     val setOutputGainEnabled: (Boolean) -> Unit,
     val outputGainMb: Int,
     val setOutputGainMb: (Int) -> Unit,
+    val volumeBoostPercent: Int,
+    val setVolumeBoostPercent: (Int) -> Unit,
+    val softLimiterEnabled: Boolean,
+    val setSoftLimiterEnabled: (Boolean) -> Unit,
     val bassBoostEnabled: Boolean,
     val setBassBoostEnabled: (Boolean) -> Unit,
     val bassBoostStrength: Int,
@@ -51,6 +58,12 @@ internal fun rememberEqualizerState(): EqualizerState {
     val (bandLevelsRaw, setBandLevelsRaw) = rememberPreference(EqualizerBandLevelsMbKey, defaultValue = "")
     val (outputGainEnabled, setOutputGainEnabled) = rememberPreference(EqualizerOutputGainEnabledKey, defaultValue = false)
     val (outputGainMb, setOutputGainMb) = rememberPreference(EqualizerOutputGainMbKey, defaultValue = 0)
+    val (volumeBoostPercent, setVolumeBoostPercent) =
+        rememberPreference(
+            EqualizerVolumeBoostPercentKey,
+            defaultValue = TenBandEqAudioProcessor.MIN_VOLUME_BOOST_PERCENT,
+        )
+    val (softLimiterEnabled, setSoftLimiterEnabled) = rememberPreference(EqualizerSoftLimiterEnabledKey, defaultValue = true)
     val (bassBoostEnabled, setBassBoostEnabled) = rememberPreference(EqualizerBassBoostEnabledKey, defaultValue = false)
     val (bassBoostStrength, setBassBoostStrength) = rememberPreference(EqualizerBassBoostStrengthKey, defaultValue = 0)
     val (virtualizerEnabled, setVirtualizerEnabled) = rememberPreference(EqualizerVirtualizerEnabledKey, defaultValue = false)
@@ -68,6 +81,10 @@ internal fun rememberEqualizerState(): EqualizerState {
         setOutputGainEnabled = setOutputGainEnabled,
         outputGainMb = outputGainMb,
         setOutputGainMb = setOutputGainMb,
+        volumeBoostPercent = volumeBoostPercent,
+        setVolumeBoostPercent = setVolumeBoostPercent,
+        softLimiterEnabled = softLimiterEnabled,
+        setSoftLimiterEnabled = setSoftLimiterEnabled,
         bassBoostEnabled = bassBoostEnabled,
         setBassBoostEnabled = setBassBoostEnabled,
         bassBoostStrength = bassBoostStrength,

@@ -35,7 +35,9 @@ import moe.rukamori.archivetune.ui.main.LocalDatabase
 import moe.rukamori.archivetune.ui.main.LocalDownloadUtil
 import moe.rukamori.archivetune.ui.main.LocalPlayerConnection
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.audiodsp.TenBandEqAudioProcessor
 import moe.rukamori.archivetune.constants.ArtistSeparatorsKey
+import moe.rukamori.archivetune.constants.EqualizerVolumeBoostPercentKey
 import moe.rukamori.archivetune.constants.ExternalDownloaderEnabledKey
 import moe.rukamori.archivetune.constants.ExternalDownloaderPackageKey
 import moe.rukamori.archivetune.constants.SpeedDialSongIdsKey
@@ -90,6 +92,11 @@ fun PlayerMenu(
         }
 
     val (artistSeparators) = rememberPreference(ArtistSeparatorsKey, defaultValue = ",;/&")
+    val (volumeBoostPercent, onVolumeBoostPercentChange) =
+        rememberPreference(
+            EqualizerVolumeBoostPercentKey,
+            defaultValue = TenBandEqAudioProcessor.MIN_VOLUME_BOOST_PERCENT,
+        )
     val (externalDownloaderEnabled) = rememberPreference(ExternalDownloaderEnabledKey, defaultValue = false)
     val (externalDownloaderPackage) = rememberPreference(ExternalDownloaderPackageKey, defaultValue = "")
     val (speedDialSongIds, onSpeedDialSongIdsChange) = rememberPreference(SpeedDialSongIdsKey, "")
@@ -170,6 +177,8 @@ fun PlayerMenu(
                     PlayerVolumeCard(
                         volume = deviceMusicVolumeController.volumeFraction,
                         onVolumeChange = onPlayerVolumeChange,
+                        volumeBoostPercent = volumeBoostPercent,
+                        onVolumeBoostChange = onVolumeBoostPercentChange,
                     )
                 }
 

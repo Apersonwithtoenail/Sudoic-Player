@@ -84,6 +84,7 @@ import moe.rukamori.archivetune.audiodsp.CrossfadeTarget
 import moe.rukamori.archivetune.audiodsp.DeckController
 import moe.rukamori.archivetune.audiodsp.DjFilterAudioProcessor
 import moe.rukamori.archivetune.audiodsp.DualForwardingPlayer
+import moe.rukamori.archivetune.audiodsp.TenBandEqAudioProcessor
 import moe.rukamori.archivetune.cast.CastMediaItemResolver
 import moe.rukamori.archivetune.cast.CastPlaybackRepository
 import moe.rukamori.archivetune.cast.CastPlaybackRepositoryLocator
@@ -332,6 +333,7 @@ class MusicService :
     internal var crossfadeProgress = 0f
     internal var crossfadePlaybackRequested = false
     internal val djFilterByPlayer: ConcurrentHashMap<ExoPlayer, DjFilterAudioProcessor> get() = playerEngineHolder.djFilterByPlayer
+    internal val eqProcessorByPlayer: ConcurrentHashMap<ExoPlayer, TenBandEqAudioProcessor> get() = playerEngineHolder.eqProcessorByPlayer
     internal var lyricsPreloadManager: LyricsPreloadManager? = null
     internal var streamPrefetcher: StreamPrefetcher? = null
     internal val placeholderLookahead by lazy { SpotifyPlaceholderLookahead(this) }
@@ -508,12 +510,24 @@ class MusicService :
         }
 
         val localDjFilter = DjFilterAudioProcessor()
+        val localEqProcessor =
+            TenBandEqAudioProcessor().apply {
+                val s = desiredEqSettings.value
+                updateSettings(
+                    eqEnabled = s.enabled,
+                    bandLevelsMb = s.bandLevelsMb,
+                    preampEnabled = s.outputGainEnabled,
+                    preampMb = s.outputGainMb,
+                    volumeBoostPercent = s.volumeBoostPercent,
+                    softLimiterEnabled = s.softLimiterEnabled,
+                )
+            }
         playerListeners = createMusicServicePlayerListeners()
         localPlayer =
             ExoPlayer
                 .Builder(this)
                 .setMediaSourceFactory(createMediaSourceFactory())
-                .setRenderersFactory(createRenderersFactory(localDjFilter))
+                .setRenderersFactory(createRenderersFactory(localDjFilter, localEqProcessor))
                 .setLoadControl(createPrimaryLoadControl())
                 .setTrackSelector(DefaultTrackSelector(this, SafeTrackSelectionFactory()))
                 .setHandleAudioBecomingNoisy(false)
@@ -530,6 +544,7 @@ class MusicService :
                     setOffloadEnabled(false)
                 }
         djFilterByPlayer[localPlayer] = localDjFilter
+        eqProcessorByPlayer[localPlayer] = localEqProcessor
         if (moe.rukamori.archivetune.BuildConfig.DEBUG) {
             PlaybackTiming.log("PLAYER_CREATED", startNanos = timingStartNanos)
         }
@@ -710,7 +725,8 @@ class MusicService :
     ) = handlePresenceAndListenBrainzInternal(mediaId, mediaMetadata, durationMs, positionMs, reason)
 
     override fun updateAudioOffload(enabled: Boolean) {
-        playerEngineHolder.updateAudioOffload(enabled, crossfadeEnabled)
+        val dspActive = desiredEqSettings.value.requiresSoftwareDsp()
+        playerEngineHolder.updateAudioOffload(enabled && !dspActive, crossfadeEnabled)
     }
 
     internal fun updateWakeLock() = serviceLifecycle.updateWakeLock()
@@ -729,8 +745,11 @@ class MusicService :
 
     internal fun createCrossfadeLoadControl(): DefaultLoadControl = playerEngineHolder.createCrossfadeLoadControl()
 
-    internal fun createRenderersFactory(djFilter: DjFilterAudioProcessor) =
-        playerEngineHolder.createRenderersFactory(this, djFilter)
+    internal fun createRenderersFactory(
+        djFilter: DjFilterAudioProcessor,
+        eqProcessor: TenBandEqAudioProcessor,
+    ) =
+        playerEngineHolder.createRenderersFactory(this, djFilter, eqProcessor)
 
     internal fun djFilterFor(player: ExoPlayer?): DjFilterAudioProcessor? = playerEngineHolder.djFilterFor(player)
 

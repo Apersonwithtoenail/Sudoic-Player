@@ -9,6 +9,7 @@ import moe.rukamori.archivetune.playback.EqCapabilities
 import moe.rukamori.archivetune.playback.EqSettings
 import moe.rukamori.archivetune.playback.MusicService
 import moe.rukamori.archivetune.playback.PlaybackConstants
+import moe.rukamori.archivetune.playback.SoftwareEqDefaults
 
 import moe.rukamori.archivetune.playback.audio.AudioPolicyConstants
 
@@ -40,24 +41,9 @@ internal inline fun <T> MusicService.readAudioEffectValue(
 ): T? = moe.rukamori.archivetune.playback.audio.readAudioEffectValue(operation, block)
 
 internal fun MusicService.updateEqCapabilitiesFromEffect(eq: Equalizer) {
-    val bandCount = readAudioEffectValue("equalizer band count") { eq.numberOfBands.toInt().coerceAtLeast(0) } ?: 0
-    val range = readAudioEffectValue("equalizer band range") { eq.bandLevelRange }
-    val minMb = range?.getOrNull(0)?.toInt() ?: -1500
-    val maxMb = range?.getOrNull(1)?.toInt() ?: 1500
-    val center = (0 until bandCount).map { band ->
-        (readAudioEffectValue("equalizer center frequency for band $band") { eq.getCenterFreq(band.toShort()) } ?: 0) / 1000
-    }
-    val presetCount = readAudioEffectValue("equalizer preset count") { eq.numberOfPresets.toInt().coerceAtLeast(0) } ?: 0
-    val presets = (0 until presetCount).map { idx ->
-        readAudioEffectValue("equalizer preset name for preset $idx") { eq.getPresetName(idx.toShort()).toString() } ?: "Preset ${idx + 1}"
-    }
-    eqCapabilities.value = EqCapabilities(
-        bandCount = bandCount,
-        minBandLevelMb = minMb,
-        maxBandLevelMb = maxMb,
-        centerFreqHz = center,
-        systemPresets = presets,
-    )
+    // Always expose the software 10-band DSP capabilities so Bluetooth/wired/speaker
+    // playback has consistent 10-band ISO frequencies without OEM AudioEffect quirks.
+    eqCapabilities.value = SoftwareEqDefaults.capabilities
 }
 
 internal fun MusicService.releaseAudioEffectInstances() {
@@ -70,7 +56,7 @@ internal fun MusicService.releaseAudioEffectInstances() {
     bassBoost = null
     virtualizer = null
     loudnessEnhancer = null
-    eqCapabilities.value = null
+    eqCapabilities.value = SoftwareEqDefaults.capabilities
 }
 
 internal fun MusicService.releaseAudioEffects() {
@@ -81,7 +67,7 @@ internal fun MusicService.releaseAudioEffects() {
 
 internal fun MusicService.ensureAudioEffects(sessionId: Int) {
     if (sessionId <= 0) return
-    if (audioEffectsSessionId == sessionId && equalizer != null) return
+    if (audioEffectsSessionId == sessionId && (bassBoost != null || virtualizer != null)) return
     audioEffectsInitializationJob?.cancel()
     audioEffectsInitializationJob = null
     if (initializeAudioEffects(sessionId)) return
@@ -97,13 +83,13 @@ internal fun MusicService.ensureAudioEffects(sessionId: Int) {
 internal fun MusicService.initializeAudioEffects(sessionId: Int): Boolean {
     releaseAudioEffectInstances()
     audioEffectsSessionId = sessionId
-    equalizer = createAudioEffect("Equalizer", sessionId) { Equalizer(0, sessionId) }
+    // Software TenBandEqAudioProcessor handles 10-band EQ, preamp, volume boost, and soft limiting.
+    // Keep BassBoost and Virtualizer attached to the audio session when available.
     bassBoost = createAudioEffect("BassBoost", sessionId) { BassBoost(0, sessionId) }
     virtualizer = createAudioEffect("Virtualizer", sessionId) { Virtualizer(0, sessionId) }
-    loudnessEnhancer = createAudioEffect("LoudnessEnhancer", sessionId) { LoudnessEnhancer(sessionId) }
-    equalizer?.let(::updateEqCapabilitiesFromEffect)
+    eqCapabilities.value = SoftwareEqDefaults.capabilities
     applyEqSettingsToEffects(desiredEqSettings.value)
-    return equalizer != null
+    return bassBoost != null || virtualizer != null || eqProcessorByPlayer.isNotEmpty()
 }
 
 internal inline fun <T> MusicService.createAudioEffect(
@@ -115,17 +101,29 @@ internal inline fun <T> MusicService.createAudioEffect(
 }.getOrNull()
 
 internal fun MusicService.applyEqSettingsToEffects(settings: EqSettings) {
-    val eq = equalizer ?: return
-    val caps = eqCapabilities.value
-    val bandCount = caps?.bandCount ?: readAudioEffectValue("equalizer band count") { eq.numberOfBands.toInt() } ?: 0
-    val minMb = caps?.minBandLevelMb ?: readAudioEffectValue("equalizer minimum band level") { eq.bandLevelRange.getOrNull(0)?.toInt() } ?: -1500
-    val maxMb = caps?.maxBandLevelMb ?: readAudioEffectValue("equalizer maximum band level") { eq.bandLevelRange.getOrNull(1)?.toInt() } ?: 1500
-    val levels = resampleLevelsByIndex(settings.bandLevelsMb, bandCount)
-    runCatching { eq.enabled = settings.enabled }
-    for (band in 0 until bandCount) {
-        val levelMb = levels.getOrNull(band)?.coerceIn(minMb, maxMb) ?: 0
-        runCatching { eq.setBandLevel(band.toShort(), levelMb.toShort()) }
+    // 1. Update every active ExoPlayer's software 10-band DSP processor (primary + crossfade decks).
+    for (processor in eqProcessorByPlayer.values) {
+        processor.updateSettings(
+            eqEnabled = settings.enabled,
+            bandLevelsMb = settings.bandLevelsMb,
+            preampEnabled = settings.outputGainEnabled,
+            preampMb = settings.outputGainMb,
+            volumeBoostPercent = settings.volumeBoostPercent,
+            softLimiterEnabled = settings.softLimiterEnabled,
+        )
     }
+
+    // Ensure hardware audio offload is disabled while software DSP is active so PCM frames
+    // flow through TenBandEqAudioProcessor.
+    if (settings.requiresSoftwareDsp() && isPlayerInitialized()) {
+        playerEngineHolder.updateAudioOffload(enabled = false, crossfadeEnabled = crossfadeEnabled)
+    }
+
+    // Ensure legacy OEM Equalizer / LoudnessEnhancer never double-apply if present.
+    equalizer?.let { eq -> runCatching { eq.enabled = false } }
+    loudnessEnhancer?.let { le -> runCatching { le.enabled = false } }
+
+    // 2. Apply optional platform BassBoost & Virtualizer effects.
     bassBoost?.let { bb ->
         runCatching { bb.enabled = settings.bassBoostEnabled }
         runCatching { bb.setStrength(settings.bassBoostStrength.toShort()) }
@@ -133,11 +131,6 @@ internal fun MusicService.applyEqSettingsToEffects(settings: EqSettings) {
     virtualizer?.let { v ->
         runCatching { v.enabled = settings.virtualizerEnabled }
         runCatching { v.setStrength(settings.virtualizerStrength.toShort()) }
-    }
-    loudnessEnhancer?.let { le ->
-        val gainMb = if (settings.outputGainEnabled) settings.outputGainMb.coerceIn(-1500, 1500) else 0
-        runCatching { le.setTargetGain(gainMb) }
-        runCatching { le.enabled = settings.outputGainEnabled }
     }
 }
 

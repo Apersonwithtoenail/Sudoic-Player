@@ -23,6 +23,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import moe.rukamori.archivetune.audiodsp.CrossfadeTarget
 import moe.rukamori.archivetune.audiodsp.DjFilterAudioProcessor
+import moe.rukamori.archivetune.audiodsp.TenBandEqAudioProcessor
 import moe.rukamori.archivetune.extensions.setOffloadEnabled
 import moe.rukamori.archivetune.playback.MusicService
 import moe.rukamori.archivetune.playback.audio.applyEffectiveVolumeImmediately
@@ -50,10 +51,22 @@ internal fun MusicService.prepareSecondaryCrossfadePlayer(
 
 internal fun MusicService.createSecondaryCrossfadePlayer(): ExoPlayer {
     val djFilter = DjFilterAudioProcessor()
+    val eqProcessor =
+        TenBandEqAudioProcessor().apply {
+            val s = desiredEqSettings.value
+            updateSettings(
+                eqEnabled = s.enabled,
+                bandLevelsMb = s.bandLevelsMb,
+                preampEnabled = s.outputGainEnabled,
+                preampMb = s.outputGainMb,
+                volumeBoostPercent = s.volumeBoostPercent,
+                softLimiterEnabled = s.softLimiterEnabled,
+            )
+        }
     return ExoPlayer
         .Builder(this)
         .setMediaSourceFactory(createMediaSourceFactory())
-        .setRenderersFactory(createRenderersFactory(djFilter))
+        .setRenderersFactory(createRenderersFactory(djFilter, eqProcessor))
         .setLoadControl(createCrossfadeLoadControl())
         .setTrackSelector(DefaultTrackSelector(this, SafeTrackSelectionFactory()))
         .setHandleAudioBecomingNoisy(false)
@@ -64,6 +77,7 @@ internal fun MusicService.createSecondaryCrossfadePlayer(): ExoPlayer {
         .build()
         .apply {
             djFilterByPlayer[this] = djFilter
+            eqProcessorByPlayer[this] = eqProcessor
             addListener(secondaryCrossfadeListener)
             setOffloadEnabled(false)
             skipSilenceEnabled = localPlayer.skipSilenceEnabled

@@ -6,16 +6,35 @@
 
 package moe.rukamori.archivetune.ui.menu.equalizer
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.audiodsp.TenBandEqAudioProcessor
 import moe.rukamori.archivetune.playback.EqCapabilities
 
 @Composable
@@ -74,6 +93,8 @@ internal fun EqualizerBandsSection(
 internal fun EqualizerEffectsSections(
     outputGainEnabled: Boolean,
     outputGainLocal: Int,
+    volumeBoostLocal: Int,
+    softLimiterEnabled: Boolean,
     bassBoostEnabled: Boolean,
     bassBoostStrengthLocal: Int,
     virtualizerEnabled: Boolean,
@@ -81,6 +102,9 @@ internal fun EqualizerEffectsSections(
     onOutputGainEnabledChange: (Boolean) -> Unit,
     onOutputGainLocalChange: (Int) -> Unit,
     onOutputGainFinished: (Int) -> Unit,
+    onVolumeBoostLocalChange: (Int) -> Unit,
+    onVolumeBoostFinished: (Int) -> Unit,
+    onSoftLimiterEnabledChange: (Boolean) -> Unit,
     onBassBoostEnabledChange: (Boolean) -> Unit,
     onBassBoostStrengthChange: (Int) -> Unit,
     onBassBoostFinished: (Int) -> Unit,
@@ -88,7 +112,120 @@ internal fun EqualizerEffectsSections(
     onVirtualizerStrengthChange: (Int) -> Unit,
     onVirtualizerFinished: (Int) -> Unit,
 ) {
-    EqSection(title = stringResource(R.string.eq_output_gain)) {
+    EqSection(
+        title = stringResource(R.string.eq_volume_boost),
+        subtitle = stringResource(R.string.eq_volume_boost_desc),
+    ) {
+        val boostDb = TenBandEqAudioProcessor.volumeBoostPercentToDb(volumeBoostLocal).toFloat()
+        Surface(
+            color =
+                if (volumeBoostLocal > TenBandEqAudioProcessor.MIN_VOLUME_BOOST_PERCENT) {
+                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHighest
+                },
+            shape = RoundedCornerShape(22.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            ) {
+                Slider(
+                    value =
+                        volumeBoostLocal
+                            .toFloat()
+                            .coerceIn(
+                                TenBandEqAudioProcessor.MIN_VOLUME_BOOST_PERCENT.toFloat(),
+                                TenBandEqAudioProcessor.MAX_VOLUME_BOOST_PERCENT.toFloat(),
+                            ),
+                    onValueChange = {
+                        onVolumeBoostLocalChange(
+                            it.toInt().coerceIn(
+                                TenBandEqAudioProcessor.MIN_VOLUME_BOOST_PERCENT,
+                                TenBandEqAudioProcessor.MAX_VOLUME_BOOST_PERCENT,
+                            ),
+                        )
+                    },
+                    onValueChangeFinished = { onVolumeBoostFinished(volumeBoostLocal) },
+                    valueRange =
+                        TenBandEqAudioProcessor.MIN_VOLUME_BOOST_PERCENT.toFloat()..
+                            TenBandEqAudioProcessor.MAX_VOLUME_BOOST_PERCENT.toFloat(),
+                    colors =
+                        SliderDefaults.colors(
+                            activeTrackColor = MaterialTheme.colorScheme.primary,
+                            inactiveTrackColor = MaterialTheme.colorScheme.surface,
+                        ),
+                    modifier = Modifier.weight(1f),
+                )
+
+                Spacer(Modifier.width(12.dp))
+
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                ) {
+                    Text(
+                        text =
+                            if (volumeBoostLocal <= TenBandEqAudioProcessor.MIN_VOLUME_BOOST_PERCENT) {
+                                "100%"
+                            } else {
+                                "$volumeBoostLocal% (${formatDb(boostDb)})"
+                            },
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            shape = RoundedCornerShape(22.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.eq_soft_limiter),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = stringResource(R.string.eq_soft_limiter_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Switch(
+                    checked = softLimiterEnabled,
+                    onCheckedChange = onSoftLimiterEnabledChange,
+                    thumbContent = {
+                        Icon(
+                            painter = painterResource(id = if (softLimiterEnabled) R.drawable.check else R.drawable.close),
+                            contentDescription = null,
+                            modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                    },
+                )
+            }
+        }
+    }
+
+    Spacer(Modifier.height(16.dp))
+
+    EqSection(
+        title = stringResource(R.string.eq_output_gain),
+        subtitle = stringResource(R.string.eq_output_gain_desc),
+    ) {
         EqToggleSliderRow(
             enabled = outputGainEnabled,
             onEnabledChange = onOutputGainEnabledChange,

@@ -231,6 +231,7 @@ class ExoDeckController(
         runCatching { playerToRelease.clearMediaItems() }
         runCatching { playerToRelease.release() }
         service.djFilterByPlayer.remove(playerToRelease)
+        service.eqProcessorByPlayer.remove(playerToRelease)
     }
 
     fun releaseReserveDeck() {
@@ -239,6 +240,7 @@ class ExoDeckController(
         deck.clearAutomation()
         val player = deck.player
         runCatching { service.djFilterByPlayer.remove(player) }
+        runCatching { service.eqProcessorByPlayer.remove(player) }
         runCatching { player.release() }
     }
 }

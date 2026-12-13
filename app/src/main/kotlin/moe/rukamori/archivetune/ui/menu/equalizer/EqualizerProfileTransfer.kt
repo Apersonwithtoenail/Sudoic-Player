@@ -67,6 +67,17 @@ internal suspend fun importEqProfilesFromUri(
                 ?: runCatching {
                     EqProfilesPayload(EqualizerJson.json.decodeFromString<List<EqProfile>>(raw))
                 }.getOrNull()
+                ?: run {
+                    val fileName =
+                        uri.lastPathSegment
+                            ?.substringAfterLast('/')
+                            ?.substringBeforeLast('.')
+                            ?.ifBlank { null }
+                            ?: context.getString(R.string.eq_imported_profile)
+                    AutoEqRepository.parseAutoEqText(name = fileName, rawText = raw)?.let { parsed ->
+                        EqProfilesPayload(listOf(parsed))
+                    }
+                }
                 ?: EqProfilesPayload()
 
         if (payload.profiles.isEmpty()) {
