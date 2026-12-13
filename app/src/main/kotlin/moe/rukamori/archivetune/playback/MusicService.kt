@@ -91,6 +91,8 @@ import moe.rukamori.archivetune.cast.CastPlaybackRepositoryLocator
 import moe.rukamori.archivetune.constants.AudioQuality
 import moe.rukamori.archivetune.constants.PlaybackSource
 import moe.rukamori.archivetune.constants.PlayerStreamClient
+import moe.rukamori.archivetune.constants.SleepTimerFadeOutKey
+import moe.rukamori.archivetune.utils.get
 import moe.rukamori.archivetune.db.MusicDatabase
 import moe.rukamori.archivetune.db.entities.FormatEntity
 import moe.rukamori.archivetune.db.entities.Song
@@ -398,6 +400,7 @@ class MusicService :
     internal var isAudioEffectSessionOpened: Boolean get() = audioPolicyHolder.isAudioEffectSessionOpened; set(v) { audioPolicyHolder.isAudioEffectSessionOpened = v }
     internal var openedAudioSessionId: Int? get() = audioPolicyHolder.openedAudioSessionId; set(v) { audioPolicyHolder.openedAudioSessionId = v }
     val eqCapabilities: MutableStateFlow<EqCapabilities?> get() = audioPolicyHolder.eqCapabilities
+    val activeOutputDevice: StateFlow<AudioOutputDeviceInfo> get() = audioPolicyHolder.activeOutputDevice
     override val desiredEqSettings: MutableStateFlow<EqSettings> get() = audioPolicyHolder.desiredEqSettings
     internal var audioEffectsSessionId: Int? get() = audioPolicyHolder.audioEffectsSessionId; set(v) { audioPolicyHolder.audioEffectsSessionId = v }
     internal var audioEffectsInitializationJob: Job? get() = audioPolicyHolder.audioEffectsInitializationJob; set(v) { audioPolicyHolder.audioEffectsInitializationJob = v }
@@ -520,6 +523,8 @@ class MusicService :
                     preampMb = s.outputGainMb,
                     volumeBoostPercent = s.volumeBoostPercent,
                     softLimiterEnabled = s.softLimiterEnabled,
+                    spatialMode = s.spatialMode,
+                    spatialStrength = s.spatialStrength,
                 )
             }
         playerListeners = createMusicServicePlayerListeners()
@@ -567,7 +572,12 @@ class MusicService :
         player =
             initialDualForwardingPlayer.apply {
                 addListener(playerListeners)
-                sleepTimer = AdvancedSleepTimer(scope, this)
+                sleepTimer =
+                    AdvancedSleepTimer(
+                        scope = scope,
+                        player = this,
+                        isFadeOutEnabled = { runCatching { dataStore.get(SleepTimerFadeOutKey, true) }.getOrDefault(true) },
+                    )
                 addListener(sleepTimer)
             }
         playerInitialized.value = true
@@ -591,6 +601,7 @@ class MusicService :
         )
 
         audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        audioPolicyHolder.refreshActiveOutputDevice(applyAutoSwitch = false)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             audioManager.setAllowedCapturePolicy(android.media.AudioAttributes.ALLOW_CAPTURE_BY_ALL)
         }

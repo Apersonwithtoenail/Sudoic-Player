@@ -39,6 +39,7 @@ import moe.rukamori.archivetune.utils.StreamUrlCache as YouTubeStreamUrlCache
 import moe.rukamori.archivetune.utils.AuthScopedCacheValue
 import moe.rukamori.archivetune.utils.ProxyAuth
 import moe.rukamori.archivetune.utils.StreamClientUtils
+import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
 import java.net.Proxy
 import java.util.concurrent.ConcurrentHashMap
@@ -74,10 +75,12 @@ class PlayerEngineHolder {
             .Builder()
             .proxy(YouTube.streamOkHttpProxy)
             .proxyAuthenticator(ProxyAuth.proxyAuthenticator)
+            .connectionPool(ConnectionPool(8, 5, TimeUnit.MINUTES))
+            .retryOnConnectionFailure(true)
             .followRedirects(true)
             .followSslRedirects(true)
-            .connectTimeout(30, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
+            .connectTimeout(12, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
             .addInterceptor { chain ->
                 val request = chain.request()
                 val host = request.url.host
@@ -105,10 +108,12 @@ class PlayerEngineHolder {
         OkHttpClient
             .Builder()
             .proxy(Proxy.NO_PROXY)
+            .connectionPool(ConnectionPool(6, 5, TimeUnit.MINUTES))
+            .retryOnConnectionFailure(true)
             .followRedirects(true)
             .followSslRedirects(true)
-            .connectTimeout(30, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
+            .connectTimeout(12, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
             .addInterceptor { chain ->
                 val request =
                     chain

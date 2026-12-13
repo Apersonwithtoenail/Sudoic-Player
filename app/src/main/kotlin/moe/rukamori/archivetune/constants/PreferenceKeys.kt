@@ -313,6 +313,11 @@ val EqualizerOutputGainEnabledKey = booleanPreferencesKey("equalizerOutputGainEn
 val EqualizerOutputGainMbKey = intPreferencesKey("equalizerOutputGainMb")
 val EqualizerVolumeBoostPercentKey = intPreferencesKey("equalizerVolumeBoostPercent")
 val EqualizerSoftLimiterEnabledKey = booleanPreferencesKey("equalizerSoftLimiterEnabled")
+val EqualizerSpatialModeKey = intPreferencesKey("equalizerSpatialMode")
+val EqualizerSpatialStrengthKey = intPreferencesKey("equalizerSpatialStrength")
+val EqualizerAutoSwitchByDeviceKey = booleanPreferencesKey("equalizerAutoSwitchByDevice")
+val EqualizerDeviceProfilesJsonKey = stringPreferencesKey("equalizerDeviceProfilesJson")
+val SleepTimerFadeOutKey = booleanPreferencesKey("sleepTimerFadeOut")
 val EqualizerBassBoostEnabledKey = booleanPreferencesKey("equalizerBassBoostEnabled")
 val EqualizerBassBoostStrengthKey = intPreferencesKey("equalizerBassBoostStrength")
 val EqualizerVirtualizerEnabledKey = booleanPreferencesKey("equalizerVirtualizerEnabled")
@@ -853,14 +858,15 @@ enum class SudoicDownloadFormat(
     val mimeType: String?,
     val label: String,
 ) {
-    ORIGINAL(null, null, "Original"),
-    MP3("mp3", "audio/mpeg", "MP3"),
+    ORIGINAL(null, null, "Original (Best — no bloat)"),
+    MP3("mp3", "audio/mpeg", "MP3 (256 kbps)"),
     M4A("m4a", "audio/mp4", "M4A (AAC)"),
-    FLAC("flac", "audio/flac", "FLAC"),
-    WAV("wav", "audio/x-wav", "WAV"),
+    FLAC("flac", "audio/flac", "FLAC (True lossless)"),
+    WAV("wav", "audio/x-wav", "WAV (Uncompressed PCM)"),
 }
 
 val SudoicDownloadFormatKey = stringPreferencesKey("sudoicDownloadFormat")
+val PreventFakeLosslessExportKey = booleanPreferencesKey("preventFakeLosslessExport")
 val DownloadOnWifiOnlyKey = booleanPreferencesKey("downloadOnWifiOnly")
 
 val AutoBackupEnabledKey = booleanPreferencesKey("autoBackupEnabled")

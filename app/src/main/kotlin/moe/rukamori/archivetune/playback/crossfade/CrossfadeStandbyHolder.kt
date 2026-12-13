@@ -61,6 +61,8 @@ internal fun MusicService.createSecondaryCrossfadePlayer(): ExoPlayer {
                 preampMb = s.outputGainMb,
                 volumeBoostPercent = s.volumeBoostPercent,
                 softLimiterEnabled = s.softLimiterEnabled,
+                spatialMode = s.spatialMode,
+                spatialStrength = s.spatialStrength,
             )
         }
     return ExoPlayer

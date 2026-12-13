@@ -93,8 +93,8 @@ class App :
         }
         BotGuardTokenGenerator.initialize(this)
         PreferenceStore.start(this)
-        Timber.plant(Timber.DebugTree())
         if (BuildConfig.DEBUG) {
+            Timber.plant(Timber.DebugTree())
             Timber.tag(moe.rukamori.archivetune.playback.PlaybackTiming.TAG).d("PROCESS_START tNs=$t0")
         }
         try {

@@ -16,7 +16,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.constants.SleepTimerFadeOutKey
+import moe.rukamori.archivetune.playback.host.AdvancedSleepTimer
+import moe.rukamori.archivetune.ui.main.LocalPlayerConnection
 import moe.rukamori.archivetune.ui.player.player_0.buttons.PlayerAction
 import moe.rukamori.archivetune.ui.settings.SettingsDimensions
 import moe.rukamori.archivetune.ui.state.PlayerUiState
@@ -24,6 +28,7 @@ import moe.rukamori.archivetune.ui.theme.LocalArchiveTuneFontFamily
 import moe.rukamori.archivetune.ui.theme.LocalYumaColors
 import moe.rukamori.archivetune.ui.theme.yumaCombinedClickable
 import moe.rukamori.archivetune.ui.theme.yumaGlassCard
+import moe.rukamori.archivetune.utils.rememberPreference
 
 @Composable
 fun SleepTimerMenuContent(
@@ -31,8 +36,15 @@ fun SleepTimerMenuContent(
     onAction: (PlayerAction) -> Unit,
     onBackClick: () -> Unit
 ) {
+    val playerConnection = LocalPlayerConnection.current
+    val pauseAtTrackEnd =
+        playerConnection?.service?.sleepTimer?.pauseWhenSongEnd?.collectAsStateWithLifecycle()?.value == true
+    val pauseAtQueueEnd =
+        playerConnection?.service?.sleepTimer?.pauseAtQueueEnd?.collectAsStateWithLifecycle()?.value == true
+    val (fadeOutEnabled, setFadeOutEnabled) = rememberPreference(SleepTimerFadeOutKey, defaultValue = true)
+
     val sleepTimerSecs = state.sleepTimerRemainingSeconds
-    val isTimerActive = sleepTimerSecs != null
+    val isTimerActive = sleepTimerSecs != null || pauseAtTrackEnd || pauseAtQueueEnd
 
     var selectedMinutes by remember { mutableIntStateOf(15) }
     val displayMinutes = if (sleepTimerSecs != null) {
@@ -48,13 +60,13 @@ fun SleepTimerMenuContent(
             fontSize = 19.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = LocalArchiveTuneFontFamily.current,
-            modifier = Modifier.padding(start = 4.dp, bottom = 24.dp)
+            modifier = Modifier.padding(start = 4.dp, bottom = 20.dp)
         )
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 12.dp),
+                .padding(vertical = 8.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -62,7 +74,7 @@ fun SleepTimerMenuContent(
                 modifier = Modifier
                     .size(48.dp)
                     .yumaCombinedClickable {
-                        if (isTimerActive) {
+                        if (sleepTimerSecs != null) {
                             onAction(PlayerAction.AdjustSleepTimer(-5))
                         } else {
                             if (selectedMinutes > 5) selectedMinutes -= 5
@@ -84,14 +96,24 @@ fun SleepTimerMenuContent(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "$displayMinutes",
+                    text =
+                        when {
+                            pauseAtTrackEnd -> "1 track"
+                            pauseAtQueueEnd -> "Queue"
+                            else -> "$displayMinutes"
+                        },
                     color = Color.White,
-                    fontSize = 36.sp,
+                    fontSize = if (pauseAtTrackEnd || pauseAtQueueEnd) 26.sp else 36.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = LocalArchiveTuneFontFamily.current
                 )
                 Text(
-                    text = stringResource(R.string.minutes_unit),
+                    text =
+                        when {
+                            pauseAtTrackEnd -> "Stop at end of track"
+                            pauseAtQueueEnd -> "Stop at end of queue"
+                            else -> stringResource(R.string.minutes_unit)
+                        },
                     color = Color.White.copy(alpha = SettingsDimensions.YumaRowSubtitleAlpha),
                     fontSize = 12.sp,
                     fontFamily = LocalArchiveTuneFontFamily.current
@@ -102,7 +124,7 @@ fun SleepTimerMenuContent(
                 modifier = Modifier
                     .size(48.dp)
                     .yumaCombinedClickable {
-                        if (isTimerActive) {
+                        if (sleepTimerSecs != null) {
                             onAction(PlayerAction.AdjustSleepTimer(5))
                         } else {
                             if (selectedMinutes < 120) selectedMinutes += 5
@@ -120,7 +142,86 @@ fun SleepTimerMenuContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(40.dp)
+                    .yumaCombinedClickable {
+                        onAction(PlayerAction.StartSleepTimer(AdvancedSleepTimer.END_OF_TRACK))
+                        onBackClick()
+                    }
+                    .yumaGlassCard(
+                        shape = RoundedCornerShape(14.dp),
+                        backgroundColor =
+                            if (pauseAtTrackEnd) {
+                                Color(state.vibrantColor).copy(alpha = 0.35f)
+                            } else {
+                                LocalYumaColors.current.glassBackground
+                            },
+                        borderColor = LocalYumaColors.current.glassBorder,
+                        strokeWidth = SettingsDimensions.GlassBorderThickness,
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "End of track",
+                    color = Color.White,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = LocalArchiveTuneFontFamily.current,
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(40.dp)
+                    .yumaCombinedClickable {
+                        onAction(PlayerAction.StartSleepTimer(AdvancedSleepTimer.END_OF_QUEUE))
+                        onBackClick()
+                    }
+                    .yumaGlassCard(
+                        shape = RoundedCornerShape(14.dp),
+                        backgroundColor =
+                            if (pauseAtQueueEnd) {
+                                Color(state.vibrantColor).copy(alpha = 0.35f)
+                            } else {
+                                LocalYumaColors.current.glassBackground
+                            },
+                        borderColor = LocalYumaColors.current.glassBorder,
+                        strokeWidth = SettingsDimensions.GlassBorderThickness,
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "End of queue",
+                    color = Color.White,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = LocalArchiveTuneFontFamily.current,
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        SettingsSwitchRow(
+            title = "Smooth fade-out",
+            subtitle = "Gently lowers volume over the last 15 seconds before pausing",
+            checked = fadeOutEnabled,
+            onCheckedChange = setFadeOutEnabled,
+            vibrantColor = Color(state.vibrantColor),
+            index = 0,
+            count = 1,
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
 
         val actionColor = if (isTimerActive) Color(0xFFB33A3A).copy(alpha = 0.8f) else Color(state.vibrantColor)
 

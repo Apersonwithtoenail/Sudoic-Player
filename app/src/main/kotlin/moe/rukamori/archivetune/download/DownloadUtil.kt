@@ -43,6 +43,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.rukamori.archivetune.constants.AudioQuality
 import moe.rukamori.archivetune.constants.DownloadOnWifiOnlyKey
+import moe.rukamori.archivetune.constants.PreventFakeLosslessExportKey
 import moe.rukamori.archivetune.constants.SudoicDownloadFormat
 import moe.rukamori.archivetune.constants.SudoicDownloadFormatKey
 import moe.rukamori.archivetune.constants.AudioQualityKey
@@ -311,6 +312,7 @@ class DownloadUtil
                     val formatName = prefs[SudoicDownloadFormatKey]
                     val desiredFormat = SudoicDownloadFormat.entries.firstOrNull { it.name == formatName }
                         ?: SudoicDownloadFormat.ORIGINAL
+                    val preventFakeLossless = prefs[PreventFakeLosslessExportKey] ?: true
                     SudoicAudioExporter.exportFromCache(
                         context = context,
                         downloadCache = downloadCache,
@@ -319,6 +321,7 @@ class DownloadUtil
                         artist = artist,
                         album = album,
                         desiredFormat = desiredFormat,
+                        preventFakeLossless = preventFakeLossless,
                     )
                 }
             }

@@ -55,6 +55,7 @@ internal fun MusicService.getOrCreateStreamPrefetcher(): StreamPrefetcher {
             override val preferredStreamClient get() = this@getOrCreateStreamPrefetcher.preferredStreamClient
             override val audioQuality get() = this@getOrCreateStreamPrefetcher.audioQuality
             override val enableMemoryCache get() = this@getOrCreateStreamPrefetcher.enableMemoryCache
+            override val needsFullTrackPrefetch get() = this@getOrCreateStreamPrefetcher.automixEnabled || this@getOrCreateStreamPrefetcher.crossfadeEnabled
 
             override val database get() = this@getOrCreateStreamPrefetcher.database
             override val streamingExtractionManager get() = this@getOrCreateStreamPrefetcher.streamingExtractionManager

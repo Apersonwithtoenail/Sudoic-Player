@@ -229,6 +229,7 @@ internal fun MusicService.updateAudiblePlaybackRecovery() {
 
 internal fun MusicService.onAudioOutputDeviceChanged() {
     if (!isPlayerInitialized()) return
+    audioPolicyHolder.refreshActiveOutputDevice(applyAutoSwitch = true)
     val outputSignature = currentAudioOutputDeviceSignature()
     if (outputSignature == lastAudioOutputDeviceSignature) return
     lastAudioOutputDeviceSignature = outputSignature

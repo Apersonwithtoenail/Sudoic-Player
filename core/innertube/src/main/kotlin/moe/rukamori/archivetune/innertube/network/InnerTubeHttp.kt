@@ -112,9 +112,9 @@ internal class InnerTubeHttp {
             }
 
             install(HttpTimeout) {
-                requestTimeoutMillis = 15000
-                connectTimeoutMillis = 10000
-                socketTimeoutMillis = 15000
+                requestTimeoutMillis = 12000
+                connectTimeoutMillis = 8000
+                socketTimeoutMillis = 12000
             }
 
             engine {

@@ -11,6 +11,7 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.disk.DiskCache
 import coil3.disk.directory
+import coil3.memory.MemoryCache
 import coil3.request.CachePolicy
 import coil3.request.allowHardware
 import coil3.request.crossfade
@@ -42,8 +43,14 @@ internal fun App.createAppImageLoader(context: PlatformContext): ImageLoader {
 
     return ImageLoader
         .Builder(this)
-        .crossfade(true)
+        .crossfade(150)
         .allowHardware(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+        .memoryCache {
+            MemoryCache
+                .Builder()
+                .maxSizePercent(this, 0.18)
+                .build()
+        }
         .diskCache(diskCache)
         .diskCachePolicy(imageCacheConfig.policy)
         .build()

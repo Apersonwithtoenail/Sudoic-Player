@@ -6,6 +6,8 @@
 
 package moe.rukamori.archivetune.ui.menu.equalizer
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,8 +16,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -95,6 +100,8 @@ internal fun EqualizerEffectsSections(
     outputGainLocal: Int,
     volumeBoostLocal: Int,
     softLimiterEnabled: Boolean,
+    spatialMode: Int,
+    spatialStrengthLocal: Int,
     bassBoostEnabled: Boolean,
     bassBoostStrengthLocal: Int,
     virtualizerEnabled: Boolean,
@@ -105,6 +112,9 @@ internal fun EqualizerEffectsSections(
     onVolumeBoostLocalChange: (Int) -> Unit,
     onVolumeBoostFinished: (Int) -> Unit,
     onSoftLimiterEnabledChange: (Boolean) -> Unit,
+    onSpatialModeChange: (Int) -> Unit,
+    onSpatialStrengthLocalChange: (Int) -> Unit,
+    onSpatialStrengthFinished: (Int) -> Unit,
     onBassBoostEnabledChange: (Boolean) -> Unit,
     onBassBoostStrengthChange: (Int) -> Unit,
     onBassBoostFinished: (Int) -> Unit,
@@ -112,6 +122,90 @@ internal fun EqualizerEffectsSections(
     onVirtualizerStrengthChange: (Int) -> Unit,
     onVirtualizerFinished: (Int) -> Unit,
 ) {
+    val spatialModes =
+        listOf(
+            TenBandEqAudioProcessor.SPATIAL_MODE_OFF to "Off",
+            TenBandEqAudioProcessor.SPATIAL_MODE_CROSSFEED to "Crossfeed",
+            TenBandEqAudioProcessor.SPATIAL_MODE_WIDE to "Wide Stage",
+            TenBandEqAudioProcessor.SPATIAL_MODE_BINAURAL to "Binaural",
+        )
+    val spatialSubtitle =
+        when (spatialMode) {
+            TenBandEqAudioProcessor.SPATIAL_MODE_CROSSFEED -> "BS2B natural headphone crossfeed (reduces ear fatigue)"
+            TenBandEqAudioProcessor.SPATIAL_MODE_WIDE -> "Mid/Side stereo stage widener with tight mono bass"
+            TenBandEqAudioProcessor.SPATIAL_MODE_BINAURAL -> "Studio binaural crossfeed with subtle room reflections"
+            else -> "Software headphone crossfeed & spatial stage (works on any headphones)"
+        }
+
+    EqSection(
+        title = "Spatial Audio & Crossfeed",
+        subtitle = spatialSubtitle,
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            spatialModes.forEach { (mode, label) ->
+                FilterChip(
+                    selected = spatialMode == mode,
+                    onClick = { onSpatialModeChange(mode) },
+                    label = { Text(text = label) },
+                    colors =
+                        FilterChipDefaults.filterChipColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        ),
+                    border = null,
+                )
+            }
+        }
+
+        if (spatialMode != TenBandEqAudioProcessor.SPATIAL_MODE_OFF) {
+            Spacer(Modifier.height(12.dp))
+            Surface(
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
+                shape = RoundedCornerShape(22.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                ) {
+                    Slider(
+                        value = spatialStrengthLocal.toFloat().coerceIn(0f, 100f),
+                        onValueChange = { onSpatialStrengthLocalChange(it.toInt().coerceIn(0, 100)) },
+                        onValueChangeFinished = { onSpatialStrengthFinished(spatialStrengthLocal) },
+                        valueRange = 0f..100f,
+                        colors =
+                            SliderDefaults.colors(
+                                activeTrackColor = MaterialTheme.colorScheme.primary,
+                                inactiveTrackColor = MaterialTheme.colorScheme.surface,
+                            ),
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                    ) {
+                        Text(
+                            text = "$spatialStrengthLocal%",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    Spacer(Modifier.height(16.dp))
+
     EqSection(
         title = stringResource(R.string.eq_volume_boost),
         subtitle = stringResource(R.string.eq_volume_boost_desc),

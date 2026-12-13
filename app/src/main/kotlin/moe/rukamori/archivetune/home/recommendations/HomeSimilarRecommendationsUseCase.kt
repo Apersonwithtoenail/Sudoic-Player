@@ -9,6 +9,9 @@ package moe.rukamori.archivetune.home.recommendations
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import moe.rukamori.archivetune.aicontentfilter.FilterAiContentUseCase
@@ -25,6 +28,7 @@ import moe.rukamori.archivetune.innertube.models.filterVideo
 import moe.rukamori.archivetune.models.SimilarRecommendation
 import moe.rukamori.archivetune.utils.dataStore
 import moe.rukamori.archivetune.utils.get
+import moe.rukamori.archivetune.utils.isLowDataModeActive
 import javax.inject.Inject
 
 class HomeSimilarRecommendationsUseCase
@@ -35,13 +39,35 @@ class HomeSimilarRecommendationsUseCase
         private val loadAiContentFilterPolicy: LoadAiContentFilterPolicyUseCase,
         private val filterAiContent: FilterAiContentUseCase,
     ) {
-        suspend operator fun invoke(): List<SimilarRecommendation> =
+        companion object {
+            private const val CACHE_TTL_MS = 15L * 60L * 1000L
+            private const val MAX_ARTIST_SEEDS = 2
+            private const val MAX_SONG_SEEDS = 2
+
+            @Volatile
+            private var cachedResult: List<SimilarRecommendation>? = null
+            @Volatile
+            private var cachedAtMs: Long = 0L
+        }
+
+        suspend operator fun invoke(forceRefresh: Boolean = false): List<SimilarRecommendation> =
             withContext(Dispatchers.IO) {
+                val now = System.currentTimeMillis()
+                val existing = cachedResult
+                if (!forceRefresh && existing != null && (now - cachedAtMs) < CACHE_TTL_MS) {
+                    return@withContext existing
+                }
+
+                // Skip heavy extra recommendation fan-out on metered mobile data in Low Data Mode.
+                if (context.isLowDataModeActive()) {
+                    return@withContext existing.orEmpty()
+                }
+
                 val hideExplicit = context.dataStore.get(HideExplicitKey, false)
                 val hideVideo = context.dataStore.get(HideVideoKey, false)
                 val blockedArtistIds = database.getBlockedArtistIds().toSet()
                 val aiContentFilterPolicy = loadAiContentFilterPolicy()
-                val fromTimeStamp = System.currentTimeMillis() - 86400000L * 30
+                val fromTimeStamp = now - 86400000L * 30
                 val knownSongIds = database.mostPlayedSongs(0L, limit = 200).first().map { it.id }.toSet()
 
                 var topArtists =
@@ -57,38 +83,6 @@ class HomeSimilarRecommendationsUseCase
                             .filter { it.artist.blockedAt == null && it.artist.isYouTubeArtist }
                 }
 
-                val artistRecommendations =
-                    topArtists
-                        .shuffled()
-                        .take(4)
-                        .mapNotNull {
-                            val items = mutableListOf<YTItem>()
-                            YouTube.artist(it.id).onSuccess { page ->
-                                items +=
-                                    page.sections
-                                        .getOrNull(page.sections.size - 2)
-                                        ?.items
-                                        .orEmpty()
-                                items +=
-                                    page.sections
-                                        .lastOrNull()
-                                        ?.items
-                                        .orEmpty()
-                            }
-                            SimilarRecommendation(
-                                title = it,
-                                items =
-                                    filterAiContent(
-                                        items
-                                            .filterExplicit(hideExplicit)
-                                            .filterVideo(hideVideo)
-                                            .filterBlockedArtists(blockedArtistIds).filterNot { it.id in knownSongIds },
-                                        aiContentFilterPolicy,
-                                    ).shuffled()
-                                        .ifEmpty { return@mapNotNull null },
-                            )
-                        }
-
                 var topSongs =
                     database
                         .mostPlayedSongs(fromTimeStamp, limit = 10)
@@ -102,33 +96,74 @@ class HomeSimilarRecommendationsUseCase
                             .filter { it.album != null }
                 }
 
-                val songRecommendations =
-                    topSongs
-                        .shuffled()
-                        .take(4)
-                        .mapNotNull { song ->
-                            val endpoint =
-                                YouTube.next(WatchEndpoint(videoId = song.id)).getOrNull()?.relatedEndpoint
-                                    ?: return@mapNotNull null
-                            val page = YouTube.related(endpoint).getOrNull() ?: return@mapNotNull null
-                            SimilarRecommendation(
-                                title = song,
-                                items =
-                                    filterAiContent(
-                                        (
-                                            page.songs.shuffled().take(8) +
-                                                page.albums.shuffled().take(4) +
-                                                page.artists.shuffled().take(4) +
-                                                page.playlists.shuffled().take(4)
-                                        ).filterExplicit(hideExplicit)
-                                            .filterVideo(hideVideo)
-                                            .filterBlockedArtists(blockedArtistIds).filterNot { it.id in knownSongIds },
-                                        aiContentFilterPolicy,
-                                    ).shuffled()
-                                        .ifEmpty { return@mapNotNull null },
-                            )
-                        }
+                val combined =
+                    coroutineScope {
+                        val artistJobs =
+                            topArtists
+                                .shuffled()
+                                .take(MAX_ARTIST_SEEDS)
+                                .map { artist ->
+                                    async {
+                                        val items = mutableListOf<YTItem>()
+                                        YouTube.artist(artist.id).onSuccess { page ->
+                                            items +=
+                                                page.sections
+                                                    .getOrNull(page.sections.size - 2)
+                                                    ?.items
+                                                    .orEmpty()
+                                            items +=
+                                                page.sections
+                                                    .lastOrNull()
+                                                    ?.items
+                                                    .orEmpty()
+                                        }
+                                        val filtered =
+                                            filterAiContent(
+                                                items
+                                                    .filterExplicit(hideExplicit)
+                                                    .filterVideo(hideVideo)
+                                                    .filterBlockedArtists(blockedArtistIds)
+                                                    .filterNot { it.id in knownSongIds },
+                                                aiContentFilterPolicy,
+                                            ).shuffled()
+                                        if (filtered.isEmpty()) null else SimilarRecommendation(title = artist, items = filtered)
+                                    }
+                                }
 
-                (artistRecommendations + songRecommendations).shuffled()
+                        val songJobs =
+                            topSongs
+                                .shuffled()
+                                .take(MAX_SONG_SEEDS)
+                                .map { song ->
+                                    async {
+                                        val endpoint =
+                                            YouTube.next(WatchEndpoint(videoId = song.id)).getOrNull()?.relatedEndpoint
+                                                ?: return@async null
+                                        val page = YouTube.related(endpoint).getOrNull() ?: return@async null
+                                        val filtered =
+                                            filterAiContent(
+                                                (
+                                                    page.songs.shuffled().take(8) +
+                                                        page.albums.shuffled().take(4) +
+                                                        page.artists.shuffled().take(4) +
+                                                        page.playlists.shuffled().take(4)
+                                                ).filterExplicit(hideExplicit)
+                                                    .filterVideo(hideVideo)
+                                                    .filterBlockedArtists(blockedArtistIds)
+                                                    .filterNot { it.id in knownSongIds },
+                                                aiContentFilterPolicy,
+                                            ).shuffled()
+                                        if (filtered.isEmpty()) null else SimilarRecommendation(title = song, items = filtered)
+                                    }
+                                }
+
+                        (artistJobs.awaitAll() + songJobs.awaitAll()).filterNotNull().shuffled()
+                    }
+
+                if (combined.isNotEmpty()) {
+                    cachedResult = combined
+                    cachedAtMs = System.currentTimeMillis()
+                }
+                combined
             }
     }

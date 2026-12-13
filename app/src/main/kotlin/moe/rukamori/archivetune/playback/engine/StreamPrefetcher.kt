@@ -60,6 +60,8 @@ import java.util.concurrent.atomic.AtomicLong
 private const val TAG = "StreamPrefetcher"
 private const val EXTRACTOR_CACHE_FINGERPRINT_PREFIX = "archivetune_extractor:"
 private const val EXTRACTOR_CACHE_TTL_MS = 5 * 60 * 1000L
+private const val PREFETCH_START_DELAY_MS = 6_000L
+private const val PARTIAL_PREFETCH_BYTES = 512 * 1024L
 
 internal class PrefetchCacheSpec(
     val downloadCache: Cache,
@@ -85,6 +87,7 @@ internal class StreamPrefetcher(
         fun pinnedStreamFormat(mediaId: String): PinnedStreamFormat?
         val isLowDataEnabled: Boolean; val currentPlaybackSource: PlaybackSource; val preferredStreamClient: PlayerStreamClient
         val audioQuality: AudioQuality; val enableMemoryCache: Boolean
+        val needsFullTrackPrefetch: Boolean
         val database: MusicDatabase; val streamingExtractionManager: StreamingExtractionManager
         val losslessStreamResolver: LosslessStreamResolver; val dataStore: DataStore<Preferences>
         fun createTransientSong(metadata: MediaMetadata): Song
@@ -157,7 +160,9 @@ internal class StreamPrefetcher(
         prefetchJob = scope.launch {
             try {
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
-                if (targetGeneration != prefetchTimelineGeneration.get() || !isActive) return@launch
+                // Wait briefly before spending bandwidth so rapid skipping wastes zero data.
+                delay(PREFETCH_START_DELAY_MS)
+                if (targetGeneration != prefetchTimelineGeneration.get() || !isActive || !delegate.isPlaying) return@launch
                 var downloadUrl: String? = null; var targetCacheKey = streamCacheKey(mediaId, effectiveSource); var downloadClient = dataSourceFactories.mediaOkHttpClient
                 val requestHeaders = mutableMapOf<String, String>()
 
@@ -269,20 +274,24 @@ internal class StreamPrefetcher(
                     return@launch
                 }
 
+                val prefetchBytes = if (delegate.needsFullTrackPrefetch) C.LENGTH_UNSET.toLong() else PARTIAL_PREFETCH_BYTES
                 val dataSpec = DataSpec.Builder().setUri(downloadUrl.toUri()).setKey(targetCacheKey).apply {
+                    if (prefetchBytes > 0L) setLength(prefetchBytes)
                     if (requestHeaders.isNotEmpty()) setHttpRequestHeaders(requestHeaders)
                 }.build()
                 val cacheDataSource = CacheDataSource.Factory().setCache(cache).setUpstreamDataSourceFactory(OkHttpDataSource.Factory(downloadClient))
-                    .setCacheWriteDataSinkFactory(CacheDataSink.Factory().setCache(cache).setBufferSize(256 * 1024))
+                    .setCacheWriteDataSinkFactory(CacheDataSink.Factory().setCache(cache).setBufferSize(128 * 1024))
                     .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR).createDataSource()
 
-                val writer = CacheWriter(cacheDataSource, dataSpec, ByteArray(128 * 1024), null).also { activeCacheWriter = it }
-                Timber.tag(TAG).d("Prefetch start: mediaId=$mediaId, key=$targetCacheKey")
+                val writer = CacheWriter(cacheDataSource, dataSpec, ByteArray(64 * 1024), null).also { activeCacheWriter = it }
+                Timber.tag(TAG).d("Prefetch start: mediaId=$mediaId, key=$targetCacheKey, bytes=$prefetchBytes")
                 try {
                     writer.cache()
                     if (targetGeneration == prefetchTimelineGeneration.get() && isActive) {
                         Timber.tag(TAG).d("Prefetch finish: mediaId=$mediaId, key=$targetCacheKey")
-                        if (delegate.isTrackFullyCached(mediaId)) delegate.kickOffTrackAnalysis(mediaId, nextMediaItem)
+                        if (delegate.needsFullTrackPrefetch && delegate.isTrackFullyCached(mediaId)) {
+                            delegate.kickOffTrackAnalysis(mediaId, nextMediaItem)
+                        }
                     }
                 } finally {
                     if (activeCacheWriter === writer) activeCacheWriter = null

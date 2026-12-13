@@ -30,6 +30,16 @@ internal fun encodeProfilesPayload(payload: EqProfilesPayload): String =
         EqualizerJson.json.encodeToString(payload)
     }.getOrNull().orEmpty()
 
+internal fun decodeDeviceProfilesMap(raw: String?): Map<String, String> {
+    if (raw.isNullOrBlank()) return emptyMap()
+    return runCatching { EqualizerJson.json.decodeFromString<Map<String, String>>(raw) }.getOrNull() ?: emptyMap()
+}
+
+internal fun encodeDeviceProfilesMap(map: Map<String, String>): String =
+    runCatching {
+        EqualizerJson.json.encodeToString(map)
+    }.getOrNull().orEmpty()
+
 internal fun resampleLevelsByIndex(
     levelsMb: List<Int>,
     targetCount: Int,

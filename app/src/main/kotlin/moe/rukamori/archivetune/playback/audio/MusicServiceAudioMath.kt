@@ -14,6 +14,8 @@ import moe.rukamori.archivetune.constants.EqualizerEnabledKey
 import moe.rukamori.archivetune.constants.EqualizerOutputGainEnabledKey
 import moe.rukamori.archivetune.constants.EqualizerOutputGainMbKey
 import moe.rukamori.archivetune.constants.EqualizerSoftLimiterEnabledKey
+import moe.rukamori.archivetune.constants.EqualizerSpatialModeKey
+import moe.rukamori.archivetune.constants.EqualizerSpatialStrengthKey
 import moe.rukamori.archivetune.constants.EqualizerVirtualizerEnabledKey
 import moe.rukamori.archivetune.constants.EqualizerVirtualizerStrengthKey
 import moe.rukamori.archivetune.constants.EqualizerVolumeBoostPercentKey
@@ -41,6 +43,11 @@ internal fun MusicService.readEqSettingsFromPrefs(prefs: Preferences): EqSetting
             TenBandEqAudioProcessor.MAX_VOLUME_BOOST_PERCENT,
         ),
         softLimiterEnabled = prefs[EqualizerSoftLimiterEnabledKey] ?: true,
+        spatialMode = (prefs[EqualizerSpatialModeKey] ?: TenBandEqAudioProcessor.SPATIAL_MODE_OFF).coerceIn(
+            TenBandEqAudioProcessor.SPATIAL_MODE_OFF,
+            TenBandEqAudioProcessor.SPATIAL_MODE_BINAURAL,
+        ),
+        spatialStrength = (prefs[EqualizerSpatialStrengthKey] ?: TenBandEqAudioProcessor.DEFAULT_SPATIAL_STRENGTH).coerceIn(0, 100),
     )
 }
 

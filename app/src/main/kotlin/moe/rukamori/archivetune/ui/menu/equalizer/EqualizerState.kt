@@ -8,15 +8,19 @@ package moe.rukamori.archivetune.ui.menu.equalizer
 
 import androidx.compose.runtime.Composable
 import moe.rukamori.archivetune.audiodsp.TenBandEqAudioProcessor
+import moe.rukamori.archivetune.constants.EqualizerAutoSwitchByDeviceKey
 import moe.rukamori.archivetune.constants.EqualizerBandLevelsMbKey
 import moe.rukamori.archivetune.constants.EqualizerBassBoostEnabledKey
 import moe.rukamori.archivetune.constants.EqualizerBassBoostStrengthKey
 import moe.rukamori.archivetune.constants.EqualizerCustomProfilesJsonKey
+import moe.rukamori.archivetune.constants.EqualizerDeviceProfilesJsonKey
 import moe.rukamori.archivetune.constants.EqualizerEnabledKey
 import moe.rukamori.archivetune.constants.EqualizerOutputGainEnabledKey
 import moe.rukamori.archivetune.constants.EqualizerOutputGainMbKey
 import moe.rukamori.archivetune.constants.EqualizerSelectedProfileIdKey
 import moe.rukamori.archivetune.constants.EqualizerSoftLimiterEnabledKey
+import moe.rukamori.archivetune.constants.EqualizerSpatialModeKey
+import moe.rukamori.archivetune.constants.EqualizerSpatialStrengthKey
 import moe.rukamori.archivetune.constants.EqualizerVirtualizerEnabledKey
 import moe.rukamori.archivetune.constants.EqualizerVirtualizerStrengthKey
 import moe.rukamori.archivetune.constants.EqualizerVolumeBoostPercentKey
@@ -39,6 +43,14 @@ internal class EqualizerState(
     val setVolumeBoostPercent: (Int) -> Unit,
     val softLimiterEnabled: Boolean,
     val setSoftLimiterEnabled: (Boolean) -> Unit,
+    val spatialMode: Int,
+    val setSpatialMode: (Int) -> Unit,
+    val spatialStrength: Int,
+    val setSpatialStrength: (Int) -> Unit,
+    val autoSwitchByDevice: Boolean,
+    val setAutoSwitchByDevice: (Boolean) -> Unit,
+    val deviceProfilesJson: String,
+    val setDeviceProfilesJson: (String) -> Unit,
     val bassBoostEnabled: Boolean,
     val setBassBoostEnabled: (Boolean) -> Unit,
     val bassBoostStrength: Int,
@@ -64,6 +76,12 @@ internal fun rememberEqualizerState(): EqualizerState {
             defaultValue = TenBandEqAudioProcessor.MIN_VOLUME_BOOST_PERCENT,
         )
     val (softLimiterEnabled, setSoftLimiterEnabled) = rememberPreference(EqualizerSoftLimiterEnabledKey, defaultValue = true)
+    val (spatialMode, setSpatialMode) =
+        rememberPreference(EqualizerSpatialModeKey, defaultValue = TenBandEqAudioProcessor.SPATIAL_MODE_OFF)
+    val (spatialStrength, setSpatialStrength) =
+        rememberPreference(EqualizerSpatialStrengthKey, defaultValue = TenBandEqAudioProcessor.DEFAULT_SPATIAL_STRENGTH)
+    val (autoSwitchByDevice, setAutoSwitchByDevice) = rememberPreference(EqualizerAutoSwitchByDeviceKey, defaultValue = true)
+    val (deviceProfilesJson, setDeviceProfilesJson) = rememberPreference(EqualizerDeviceProfilesJsonKey, defaultValue = "")
     val (bassBoostEnabled, setBassBoostEnabled) = rememberPreference(EqualizerBassBoostEnabledKey, defaultValue = false)
     val (bassBoostStrength, setBassBoostStrength) = rememberPreference(EqualizerBassBoostStrengthKey, defaultValue = 0)
     val (virtualizerEnabled, setVirtualizerEnabled) = rememberPreference(EqualizerVirtualizerEnabledKey, defaultValue = false)
@@ -85,6 +103,14 @@ internal fun rememberEqualizerState(): EqualizerState {
         setVolumeBoostPercent = setVolumeBoostPercent,
         softLimiterEnabled = softLimiterEnabled,
         setSoftLimiterEnabled = setSoftLimiterEnabled,
+        spatialMode = spatialMode,
+        setSpatialMode = setSpatialMode,
+        spatialStrength = spatialStrength,
+        setSpatialStrength = setSpatialStrength,
+        autoSwitchByDevice = autoSwitchByDevice,
+        setAutoSwitchByDevice = setAutoSwitchByDevice,
+        deviceProfilesJson = deviceProfilesJson,
+        setDeviceProfilesJson = setDeviceProfilesJson,
         bassBoostEnabled = bassBoostEnabled,
         setBassBoostEnabled = setBassBoostEnabled,
         bassBoostStrength = bassBoostStrength,

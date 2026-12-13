@@ -110,6 +110,8 @@ internal fun MusicService.applyEqSettingsToEffects(settings: EqSettings) {
             preampMb = settings.outputGainMb,
             volumeBoostPercent = settings.volumeBoostPercent,
             softLimiterEnabled = settings.softLimiterEnabled,
+            spatialMode = settings.spatialMode,
+            spatialStrength = settings.spatialStrength,
         )
     }
 

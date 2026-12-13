@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import moe.rukamori.archivetune.constants.LowDataModeKey
@@ -56,51 +57,55 @@ class LyricsPreloadManager
             // Cancel any existing preload job
             preloadJob?.cancel()
 
-            // Check if pre-load is enabled
-            scope.launch {
-                try {
-                    val preferences = context.dataStore.data.first()
-                    val isEnabled = preferences[PreloadQueueLyricsEnabledKey] ?: true
+            // Debounce before preloading so rapid skipping doesn't waste network requests
+            preloadJob =
+                scope.launch {
+                    try {
+                        delay(PRELOAD_DEBOUNCE_MS)
+                        val preferences = context.dataStore.data.first()
+                        val isEnabled = preferences[PreloadQueueLyricsEnabledKey] ?: true
 
-                    if (!isEnabled) {
-                        Log.d(TAG, "Queue lyrics pre-load is disabled")
-                        return@launch
-                    }
-
-                    // Check network connectivity
-                    val isNetworkAvailable =
-                        try {
-                            networkConnectivity.isCurrentlyConnected()
-                        } catch (e: Exception) {
-                            true
+                        if (!isEnabled) {
+                            Log.d(TAG, "Queue lyrics pre-load is disabled")
+                            return@launch
                         }
 
-                    if (!isNetworkAvailable) {
-                        Log.w(TAG, "Network unavailable, skipping lyrics pre-load")
-                        return@launch
+                        // Check network connectivity
+                        val isNetworkAvailable =
+                            try {
+                                networkConnectivity.isCurrentlyConnected()
+                            } catch (e: Exception) {
+                                true
+                            }
+
+                        if (!isNetworkAvailable) {
+                            Log.w(TAG, "Network unavailable, skipping lyrics pre-load")
+                            return@launch
+                        }
+
+                        if (context.isLowDataModeActive(preferences[LowDataModeKey] ?: true)) {
+                            Log.d(TAG, "Low Data Mode active, skipping lyrics pre-load")
+                            return@launch
+                        }
+
+                        val preloadCount = (preferences[QueueLyricsPreloadCountKey] ?: DEFAULT_PRELOAD_COUNT).coerceIn(1, 2)
+
+                        // Get next N songs after current index
+                        val nextSongs = getNextSongs(queue, currentIndex, preloadCount)
+
+                        if (nextSongs.isEmpty()) {
+                            Log.d(TAG, "No songs to pre-load")
+                            return@launch
+                        }
+
+                        Log.d(TAG, "Starting pre-load for ${nextSongs.size} songs")
+                        preloadLyricsNow(nextSongs)
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        reportException(e)
                     }
-
-                    if (context.isLowDataModeActive(preferences[LowDataModeKey] ?: true)) {
-                        Log.d(TAG, "Low Data Mode active, skipping lyrics pre-load")
-                        return@launch
-                    }
-
-                    val preloadCount = preferences[QueueLyricsPreloadCountKey] ?: DEFAULT_PRELOAD_COUNT
-
-                    // Get next N songs after current index
-                    val nextSongs = getNextSongs(queue, currentIndex, preloadCount)
-
-                    if (nextSongs.isEmpty()) {
-                        Log.d(TAG, "No songs to pre-load")
-                        return@launch
-                    }
-
-                    Log.d(TAG, "Starting pre-load for ${nextSongs.size} songs")
-                    preloadLyrics(nextSongs)
-                } catch (e: Exception) {
-                    reportException(e)
                 }
-            }
         }
 
         /**
@@ -129,39 +134,33 @@ class LyricsPreloadManager
          * Pre-load lyrics for the given songs.
          * Uses parallel fetching with limited concurrency.
          */
-        private fun preloadLyrics(songs: List<MediaMetadata>) {
-            preloadJob =
-                scope.launch {
-                    try {
-                        // Process songs with limited concurrency
-                        songs.forEach { song ->
-                            // Check if lyrics already exist in database
-                            val existingLyrics = database.lyrics(song.id).first()
-                            if (existingLyrics != null && existingLyrics.lyrics != LyricsEntity.LYRICS_NOT_FOUND) {
-                                Log.d(TAG, "Lyrics already cached for: ${song.title}")
-                                return@forEach
-                            }
-
-                            // Fetch lyrics for this song
-                            try {
-                                val lyrics = fetchLyricsForSong(song)
-                                if (lyrics != null && lyrics != LyricsEntity.LYRICS_NOT_FOUND) {
-                                    database.query {
-                                        insertLyricsIfAbsent(
-                                            id = song.id,
-                                            lyrics = lyrics,
-                                        )
-                                    }
-                                    Log.d(TAG, "Pre-loaded lyrics for: ${song.title}")
-                                }
-                            } catch (e: Exception) {
-                                Log.w(TAG, "Failed to pre-load lyrics for ${song.title}: ${e.message}")
-                            }
-                        }
-                    } catch (e: Exception) {
-                        reportException(e)
-                    }
+        private suspend fun preloadLyricsNow(songs: List<MediaMetadata>) {
+            songs.forEach { song ->
+                // Check if lyrics already exist in database
+                val existingLyrics = database.lyrics(song.id).first()
+                if (existingLyrics != null && existingLyrics.lyrics != LyricsEntity.LYRICS_NOT_FOUND) {
+                    Log.d(TAG, "Lyrics already cached for: ${song.title}")
+                    return@forEach
                 }
+
+                // Fetch lyrics for this song
+                try {
+                    val lyrics = fetchLyricsForSong(song)
+                    if (lyrics != null && lyrics != LyricsEntity.LYRICS_NOT_FOUND) {
+                        database.query {
+                            insertLyricsIfAbsent(
+                                id = song.id,
+                                lyrics = lyrics,
+                            )
+                        }
+                        Log.d(TAG, "Pre-loaded lyrics for: ${song.title}")
+                    }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "Failed to pre-load lyrics for ${song.title}: ${e.message}")
+                }
+            }
         }
 
         /**
@@ -194,6 +193,7 @@ class LyricsPreloadManager
 
         companion object {
             private const val TAG = "LyricsPreloadManager"
-            private const val DEFAULT_PRELOAD_COUNT = 3
+            private const val DEFAULT_PRELOAD_COUNT = 1
+            private const val PRELOAD_DEBOUNCE_MS = 4_000L
         }
     }

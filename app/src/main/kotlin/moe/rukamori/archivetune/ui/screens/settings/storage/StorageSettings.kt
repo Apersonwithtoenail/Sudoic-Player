@@ -88,6 +88,7 @@ import moe.rukamori.archivetune.constants.MaxCanvasCacheSizeKey
 import moe.rukamori.archivetune.constants.MaxImageCacheSizeKey
 import moe.rukamori.archivetune.constants.MaxSongCacheSizeKey
 import moe.rukamori.archivetune.constants.DownloadOnWifiOnlyKey
+import moe.rukamori.archivetune.constants.PreventFakeLosslessExportKey
 import moe.rukamori.archivetune.constants.SmartTrimmerKey
 import moe.rukamori.archivetune.constants.SudoicDownloadFormat
 import moe.rukamori.archivetune.constants.SudoicDownloadFormatKey
@@ -204,6 +205,11 @@ fun StorageSettings(
         rememberPreference(
             key = DownloadOnWifiOnlyKey,
             defaultValue = false,
+        )
+    val (preventFakeLossless, onPreventFakeLosslessChange) =
+        rememberPreference(
+            key = PreventFakeLosslessExportKey,
+            defaultValue = true,
         )
     val (maxImageCacheSize, onMaxImageCacheSizeChange) =
         rememberPreference(
@@ -368,6 +374,14 @@ fun StorageSettings(
                         values = SudoicDownloadFormat.entries,
                         valueText = { it.label },
                         onValueSelected = { onDownloadFormatNameChange(it.name) },
+                    )
+                }
+                item {
+                    SwitchPreference(
+                        title = { Text("Prevent fake lossless upscaling") },
+                        description = "Keep lossy YouTube Music downloads in Original format instead of inflating them into huge fake FLAC/WAV files",
+                        checked = preventFakeLossless,
+                        onCheckedChange = onPreventFakeLosslessChange,
                     )
                 }
                 item {

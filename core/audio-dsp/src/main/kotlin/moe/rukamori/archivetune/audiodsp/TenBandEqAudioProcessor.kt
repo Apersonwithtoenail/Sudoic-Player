@@ -43,6 +43,12 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
         const val MAX_VOLUME_BOOST_PERCENT = 200
         const val MAX_VOLUME_BOOST_DB = 12.0
 
+        const val SPATIAL_MODE_OFF = 0
+        const val SPATIAL_MODE_CROSSFEED = 1
+        const val SPATIAL_MODE_WIDE = 2
+        const val SPATIAL_MODE_BINAURAL = 3
+        const val DEFAULT_SPATIAL_STRENGTH = 60
+
         /** Standard ISO 10-band 1-octave center frequencies (matches AutoEq FixedBandEQ). */
         val BAND_FREQUENCIES_HZ: IntArray =
             intArrayOf(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)
@@ -85,6 +91,8 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
         val preampDb: Double = 0.0,
         val volumeBoostPercent: Int = MIN_VOLUME_BOOST_PERCENT,
         val softLimiterEnabled: Boolean = true,
+        val spatialMode: Int = SPATIAL_MODE_OFF,
+        val spatialStrength: Int = DEFAULT_SPATIAL_STRENGTH,
     )
 
     @Volatile
@@ -111,13 +119,30 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
     private var z2 = DoubleArray(0)
     private var frameSamples = DoubleArray(0)
 
-    // Gain & soft limiter state
+    // Gain, spatial & soft limiter state
     private var totalLinearGain = 1.0
     private var softLimiterEnabled = true
+    private var spatialMode = SPATIAL_MODE_OFF
+    private var spatialAmount = 0.0
     private var processingActive = false
     private var limiterGain = 1.0
     private var attackCoeff = 0.0
     private var releaseCoeff = 0.0
+
+    // Spatial / Crossfeed DSP state (stereo)
+    private var spatialDelayL = DoubleArray(0)
+    private var spatialDelayR = DoubleArray(0)
+    private var spatialDelayMask = 0
+    private var spatialWriteIdx = 0
+    private var crossfeedDelaySamples = 12
+    private var reflectionTap1Samples = 320
+    private var reflectionTap2Samples = 610
+    private var crossfeedLpCoeff = 0.0
+    private var bassMonoLpCoeff = 0.0
+    private var cfLpL = 0.0
+    private var cfLpR = 0.0
+    private var bassLpL = 0.0
+    private var bassLpR = 0.0
 
     fun updateSettings(
         eqEnabled: Boolean,
@@ -126,11 +151,15 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
         preampMb: Int,
         volumeBoostPercent: Int,
         softLimiterEnabled: Boolean,
+        spatialMode: Int = SPATIAL_MODE_OFF,
+        spatialStrength: Int = DEFAULT_SPATIAL_STRENGTH,
     ) {
         val tenBandsMb = resampleToTenBandsMb(bandLevelsMb)
         val gainsDb = DoubleArray(BAND_COUNT) { i -> tenBandsMb[i] / 100.0 }
         val clampedPreampDb = preampMb.coerceIn(MIN_PREAMP_MB, MAX_PREAMP_MB) / 100.0
         val clampedBoost = volumeBoostPercent.coerceIn(MIN_VOLUME_BOOST_PERCENT, MAX_VOLUME_BOOST_PERCENT)
+        val clampedSpatialMode = spatialMode.coerceIn(SPATIAL_MODE_OFF, SPATIAL_MODE_BINAURAL)
+        val clampedSpatialStrength = spatialStrength.coerceIn(0, 100)
 
         pendingConfig =
             DspConfig(
@@ -140,6 +169,8 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
                 preampDb = clampedPreampDb,
                 volumeBoostPercent = clampedBoost,
                 softLimiterEnabled = softLimiterEnabled,
+                spatialMode = clampedSpatialMode,
+                spatialStrength = clampedSpatialStrength,
             )
         configVersion.incrementAndGet()
     }
@@ -171,6 +202,22 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
         limiterGain = 1.0
         attackCoeff = exp(-1.0 / (LIMITER_ATTACK_SEC * sampleRate.toDouble()))
         releaseCoeff = exp(-1.0 / (LIMITER_RELEASE_SEC * sampleRate.toDouble()))
+
+        // Power-of-two ring buffer (~42ms @ 48kHz, ~21ms @ 96kHz) for BS2B ITD & studio reflections
+        val ringSize = 2048
+        spatialDelayL = DoubleArray(ringSize)
+        spatialDelayR = DoubleArray(ringSize)
+        spatialDelayMask = ringSize - 1
+        spatialWriteIdx = 0
+        crossfeedDelaySamples = (sampleRate * 0.00026).toInt().coerceIn(1, ringSize - 2)
+        reflectionTap1Samples = (sampleRate * 0.0068).toInt().coerceIn(8, ringSize - 2)
+        reflectionTap2Samples = (sampleRate * 0.0131).toInt().coerceIn(16, ringSize - 2)
+        crossfeedLpCoeff = exp(-2.0 * PI * 700.0 / sampleRate.toDouble())
+        bassMonoLpCoeff = exp(-2.0 * PI * 140.0 / sampleRate.toDouble())
+        cfLpL = 0.0
+        cfLpR = 0.0
+        bassLpL = 0.0
+        bassLpR = 0.0
 
         // Force coefficient recalculation for the new sample rate.
         appliedConfigVersion = -1
@@ -229,8 +276,11 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
         val totalGainDb = effectivePreampDb + boostDb
         totalLinearGain = if (abs(totalGainDb) < GAIN_EPSILON_DB) 1.0 else 10.0.pow(totalGainDb / 20.0)
         softLimiterEnabled = config.softLimiterEnabled
+        spatialMode = config.spatialMode
+        spatialAmount = (config.spatialStrength.coerceIn(0, 100) / 100.0)
+        val spatialActive = channelCount == 2 && spatialMode != SPATIAL_MODE_OFF && spatialAmount > 0.01
 
-        processingActive = activeBandCount > 0 || abs(totalLinearGain - 1.0) > 1e-4
+        processingActive = activeBandCount > 0 || abs(totalLinearGain - 1.0) > 1e-4 || spatialActive
     }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
@@ -271,6 +321,9 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
         val gain = totalLinearGain
         val runLimiter = softLimiterEnabled
         val activeBands = activeBandCount
+        val runSpatial = channels == 2 && spatialMode != SPATIAL_MODE_OFF && spatialAmount > 0.01
+        val curSpatialMode = spatialMode
+        val curSpatialAmt = spatialAmount
 
         for (frame in 0 until frames) {
             var framePeak = 0.0
@@ -294,10 +347,67 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
                     }
                 }
 
-                sample *= gain
                 frameSamples[ch] = sample
+            }
 
-                val absSample = abs(sample)
+            // Optional software Spatial Audio / Headphone Crossfeed stage (stereo)
+            if (runSpatial) {
+                val inL = frameSamples[0]
+                val inR = frameSamples[1]
+                spatialDelayL[spatialWriteIdx] = inL
+                spatialDelayR[spatialWriteIdx] = inR
+
+                when (curSpatialMode) {
+                    SPATIAL_MODE_CROSSFEED -> {
+                        val delayedL = spatialDelayL[(spatialWriteIdx - crossfeedDelaySamples) and spatialDelayMask]
+                        val delayedR = spatialDelayR[(spatialWriteIdx - crossfeedDelaySamples) and spatialDelayMask]
+                        cfLpL = crossfeedLpCoeff * cfLpL + (1.0 - crossfeedLpCoeff) * delayedL
+                        cfLpR = crossfeedLpCoeff * cfLpR + (1.0 - crossfeedLpCoeff) * delayedR
+                        val bleed = 0.32 * curSpatialAmt
+                        val direct = 1.0 - 0.14 * curSpatialAmt
+                        frameSamples[0] = inL * direct + cfLpR * bleed
+                        frameSamples[1] = inR * direct + cfLpL * bleed
+                    }
+
+                    SPATIAL_MODE_WIDE -> {
+                        // Keep low bass (<140 Hz) anchored mono while widening mids/highs via M/S
+                        bassLpL = bassMonoLpCoeff * bassLpL + (1.0 - bassMonoLpCoeff) * inL
+                        bassLpR = bassMonoLpCoeff * bassLpR + (1.0 - bassMonoLpCoeff) * inR
+                        val lowMono = 0.5 * (bassLpL + bassLpR)
+                        val hiL = inL - bassLpL
+                        val hiR = inR - bassLpR
+                        val mid = 0.5 * (hiL + hiR)
+                        val side = 0.5 * (hiL - hiR) * (1.0 + 0.55 * curSpatialAmt)
+                        val norm = 1.0 / (1.0 + 0.15 * curSpatialAmt)
+                        frameSamples[0] = (lowMono + mid + side) * norm
+                        frameSamples[1] = (lowMono + mid - side) * norm
+                    }
+
+                    SPATIAL_MODE_BINAURAL -> {
+                        val delayedL = spatialDelayL[(spatialWriteIdx - crossfeedDelaySamples) and spatialDelayMask]
+                        val delayedR = spatialDelayR[(spatialWriteIdx - crossfeedDelaySamples) and spatialDelayMask]
+                        cfLpL = crossfeedLpCoeff * cfLpL + (1.0 - crossfeedLpCoeff) * delayedL
+                        cfLpR = crossfeedLpCoeff * cfLpR + (1.0 - crossfeedLpCoeff) * delayedR
+                        val tap1R = spatialDelayR[(spatialWriteIdx - reflectionTap1Samples) and spatialDelayMask]
+                        val tap1L = spatialDelayL[(spatialWriteIdx - reflectionTap1Samples) and spatialDelayMask]
+                        val tap2L = spatialDelayL[(spatialWriteIdx - reflectionTap2Samples) and spatialDelayMask]
+                        val tap2R = spatialDelayR[(spatialWriteIdx - reflectionTap2Samples) and spatialDelayMask]
+
+                        val direct = 1.0 - 0.10 * curSpatialAmt
+                        val cfBleed = 0.20 * curSpatialAmt
+                        val room1 = 0.11 * curSpatialAmt
+                        val room2 = 0.06 * curSpatialAmt
+                        frameSamples[0] = inL * direct + cfLpR * cfBleed + tap1R * room1 - tap2L * room2
+                        frameSamples[1] = inR * direct + cfLpL * cfBleed + tap1L * room1 - tap2R * room2
+                    }
+                }
+                spatialWriteIdx = (spatialWriteIdx + 1) and spatialDelayMask
+            }
+
+            for (ch in 0 until channels) {
+                val gained = frameSamples[ch] * gain
+                frameSamples[ch] = gained
+                val absSample = abs(gained)
                 if (absSample > framePeak) {
                     framePeak = absSample
                 }
@@ -350,6 +460,13 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
     override fun onFlush() {
         z1.fill(0.0)
         z2.fill(0.0)
+        spatialDelayL.fill(0.0)
+        spatialDelayR.fill(0.0)
+        spatialWriteIdx = 0
+        cfLpL = 0.0
+        cfLpR = 0.0
+        bassLpL = 0.0
+        bassLpR = 0.0
         limiterGain = 1.0
     }
 
@@ -357,6 +474,13 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
         z1 = DoubleArray(0)
         z2 = DoubleArray(0)
         frameSamples = DoubleArray(0)
+        spatialDelayL = DoubleArray(0)
+        spatialDelayR = DoubleArray(0)
+        spatialWriteIdx = 0
+        cfLpL = 0.0
+        cfLpR = 0.0
+        bassLpL = 0.0
+        bassLpR = 0.0
         channelCount = 0
         sampleRate = 0
         encoding = C.ENCODING_INVALID

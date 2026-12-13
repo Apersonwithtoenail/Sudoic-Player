@@ -1,30 +1,45 @@
 package moe.rukamori.archivetune.ui.player.player_0
 
+import android.content.Intent
+import android.media.audiofx.AudioEffect
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.abs
+import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.audiodsp.CrossfadeConstants
+import moe.rukamori.archivetune.audiodsp.TenBandEqAudioProcessor
 import moe.rukamori.archivetune.audiodsp.TrackAnalysisResult
 import moe.rukamori.archivetune.audiodsp.TransitionPlanner
+import moe.rukamori.archivetune.constants.EqualizerEnabledKey
+import moe.rukamori.archivetune.constants.EqualizerSpatialModeKey
+import moe.rukamori.archivetune.constants.EqualizerVolumeBoostPercentKey
 import moe.rukamori.archivetune.playback.smart.TrackAnalyzer
+import moe.rukamori.archivetune.ui.main.LocalPlayerConnection
+import moe.rukamori.archivetune.ui.menu.EqualizerDialog
 import moe.rukamori.archivetune.ui.player.player_0.buttons.SleepTimerTopBadge
 import moe.rukamori.archivetune.ui.state.PlayerUiState
 import moe.rukamori.archivetune.ui.theme.LocalArchiveTuneFontFamily
 import moe.rukamori.archivetune.utils.TimeUtils
+import moe.rukamori.archivetune.utils.rememberPreference
 import kotlinx.coroutines.flow.StateFlow
 
 internal object PlayerSeekBarDefaults {
@@ -71,6 +86,56 @@ fun PlayerSeekBar(
     codecFractionProvider: () -> Float = { 0f },
     trackAnalysis: TrackAnalysisResult? = state.trackAnalysis,
 ) {
+    val context = LocalContext.current
+    val playerConnection = LocalPlayerConnection.current
+    val (eqEnabled) = rememberPreference(EqualizerEnabledKey, defaultValue = false)
+    val (volumeBoostPercent) =
+        rememberPreference(
+            EqualizerVolumeBoostPercentKey,
+            defaultValue = TenBandEqAudioProcessor.MIN_VOLUME_BOOST_PERCENT,
+        )
+    val (spatialMode) =
+        rememberPreference(
+            EqualizerSpatialModeKey,
+            defaultValue = TenBandEqAudioProcessor.SPATIAL_MODE_OFF,
+        )
+    var showQuickEqDialog by remember { mutableStateOf(false) }
+
+    if (showQuickEqDialog) {
+        EqualizerDialog(
+            onDismiss = { showQuickEqDialog = false },
+            openSystemEqualizer = {
+                try {
+                    val intent =
+                        Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL).apply {
+                            playerConnection?.localPlayer?.audioSessionId?.let { extra ->
+                                putExtra(AudioEffect.EXTRA_AUDIO_SESSION, extra)
+                            }
+                            putExtra(AudioEffect.EXTRA_PACKAGE_NAME, context.packageName)
+                            putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
+                        }
+                    if (intent.resolveActivity(context.packageManager) != null) {
+                        context.startActivity(intent)
+                    } else {
+                        Toast
+                            .makeText(
+                                context,
+                                context.getString(R.string.system_equalizer_not_found),
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                    }
+                } catch (_: Exception) {
+                    Toast
+                        .makeText(
+                            context,
+                            context.getString(R.string.system_equalizer_not_found),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                }
+            },
+        )
+    }
+
     var progressMs by remember { mutableLongStateOf(playbackProgress.value) }
     var sliderPosition by remember { mutableFloatStateOf(0f) }
     var isDragging by remember { mutableStateOf(false) }
@@ -242,7 +307,7 @@ fun PlayerSeekBar(
                         ) {
                             Text(
                                 text = codecInfo,
-                                color = Color(0x80FFFFFF),
+                                color = Color(0xCCFFFFFF),
                                 fontFamily = LocalArchiveTuneFontFamily.current,
                                 fontSize = 10.sp,
                                 modifier = Modifier
@@ -250,6 +315,34 @@ fun PlayerSeekBar(
                                     .padding(horizontal = 8.dp, vertical = 2.dp)
                             )
                         }
+
+                        val dspActiveParts = remember(eqEnabled, volumeBoostPercent, spatialMode) {
+                            buildList {
+                                if (eqEnabled) add("EQ")
+                                if (volumeBoostPercent > TenBandEqAudioProcessor.MIN_VOLUME_BOOST_PERCENT) {
+                                    add("${volumeBoostPercent}%")
+                                }
+                                if (spatialMode != TenBandEqAudioProcessor.SPATIAL_MODE_OFF) add("Spatial")
+                            }
+                        }
+                        val hasActiveDsp = dspActiveParts.isNotEmpty()
+                        val dspBadgeLabel = if (hasActiveDsp) dspActiveParts.joinToString(" · ") else "EQ"
+
+                        Text(
+                            text = dspBadgeLabel,
+                            color = if (hasActiveDsp) Color.White else Color(0x99FFFFFF),
+                            fontWeight = if (hasActiveDsp) FontWeight.SemiBold else FontWeight.Normal,
+                            fontFamily = LocalArchiveTuneFontFamily.current,
+                            fontSize = 10.sp,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(
+                                    if (hasActiveDsp) animatedAccentColor.copy(alpha = 0.32f) else Color(0x1AFFFFFF),
+                                    CircleShape,
+                                )
+                                .clickable(enabled = enabled) { showQuickEqDialog = true }
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                        )
 
                         AnimatedVisibility(
                             visible = state.isImmersiveEnabled && sleepTimerRemainingSeconds != null,

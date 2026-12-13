@@ -15,6 +15,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -181,7 +182,6 @@ constructor(
     }
 
     private suspend fun load() {
-        delay(150.milliseconds)
         try {
             cacheHydrationJob?.join()
         } catch (e: CancellationException) {
@@ -211,40 +211,40 @@ constructor(
         val currentAccountGen = activeAccountGeneration.get()
 
         try {
-            supervisorScope {
-                launch {
-                    val favorites = localRecommendations.loadForgottenFavorites()
-                    synchronized(stateLock) {
-                        if (currentAccountGen == activeAccountGeneration.get()) {
-                            forgottenFavorites.value = favorites
-                        }
-                    }
-                }
-                launch {
-                    val keep = localRecommendations.loadKeepListening()
-                    synchronized(stateLock) {
-                        if (currentAccountGen == activeAccountGeneration.get()) {
-                            keepListening.value = keep
-                        }
-                    }
-                }
-            }
-
-            synchronized(stateLock) {
-                if (currentAccountGen == activeAccountGeneration.get()) {
-                    updateAllLocalItems()
-                }
-            }
-
             val networkResult =
-                accountMutex.withLock {
-                    if (currentAccountGen != activeAccountGeneration.get() ||
-                        currentAccountGen != readyAccountGeneration.get()
-                    ) {
-                        return@executeLoad
+                supervisorScope {
+                    val homeDeferred =
+                        async {
+                            accountMutex.withLock {
+                                if (currentAccountGen != activeAccountGeneration.get() ||
+                                    currentAccountGen != readyAccountGeneration.get()
+                                ) {
+                                    null
+                                } else {
+                                    feedCoordinator.loadHome()
+                                }
+                            }
+                        }
+                    launch {
+                        val favorites = localRecommendations.loadForgottenFavorites()
+                        synchronized(stateLock) {
+                            if (currentAccountGen == activeAccountGeneration.get()) {
+                                forgottenFavorites.value = favorites
+                                updateAllLocalItems()
+                            }
+                        }
                     }
-                    feedCoordinator.loadHome()
-                }
+                    launch {
+                        val keep = localRecommendations.loadKeepListening()
+                        synchronized(stateLock) {
+                            if (currentAccountGen == activeAccountGeneration.get()) {
+                                keepListening.value = keep
+                                updateAllLocalItems()
+                            }
+                        }
+                    }
+                    homeDeferred.await()
+                } ?: return@executeLoad
 
             networkResult
                 .onSuccess { page ->

@@ -26,13 +26,25 @@ import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 import moe.rukamori.archivetune.audiodsp.TenBandEqAudioProcessor
+import moe.rukamori.archivetune.constants.EqualizerAutoSwitchByDeviceKey
 import moe.rukamori.archivetune.constants.EqualizerBandLevelsMbKey
+import moe.rukamori.archivetune.constants.EqualizerBassBoostEnabledKey
+import moe.rukamori.archivetune.constants.EqualizerBassBoostStrengthKey
+import moe.rukamori.archivetune.constants.EqualizerCustomProfilesJsonKey
+import moe.rukamori.archivetune.constants.EqualizerDeviceProfilesJsonKey
 import moe.rukamori.archivetune.constants.EqualizerEnabledKey
+import moe.rukamori.archivetune.constants.EqualizerOutputGainEnabledKey
+import moe.rukamori.archivetune.constants.EqualizerOutputGainMbKey
 import moe.rukamori.archivetune.constants.EqualizerSelectedProfileIdKey
+import moe.rukamori.archivetune.constants.EqualizerVirtualizerEnabledKey
+import moe.rukamori.archivetune.constants.EqualizerVirtualizerStrengthKey
+import moe.rukamori.archivetune.playback.AudioOutputDeviceInfo
 import moe.rukamori.archivetune.playback.EqCapabilities
+import moe.rukamori.archivetune.playback.EqProfilesPayload
 import moe.rukamori.archivetune.playback.EqSettings
 import moe.rukamori.archivetune.playback.EqualizerJson
 import moe.rukamori.archivetune.playback.MusicService
@@ -101,6 +113,14 @@ class ServiceAudioPolicyHolder(
     var isAudioEffectSessionOpened: Boolean = false
     var openedAudioSessionId: Int? = null
     val eqCapabilities = MutableStateFlow<EqCapabilities?>(SoftwareEqDefaults.capabilities)
+    val activeOutputDevice =
+        MutableStateFlow(
+            AudioOutputDeviceInfo(
+                id = "speaker:default",
+                name = "Phone Speaker",
+                kind = "Speaker",
+            ),
+        )
 
     var audioEffectsSessionId: Int? = null
     var audioEffectsInitializationJob: Job? = null
@@ -140,6 +160,135 @@ class ServiceAudioPolicyHolder(
     fun cancelEffectiveVolumeRamp() {
         effectiveVolumeRampJob?.cancel()
         effectiveVolumeRampJob = null
+    }
+
+    fun detectCurrentOutputDevice(): AudioOutputDeviceInfo {
+        if (!::audioManager.isInitialized) return activeOutputDevice.value
+        val sinks =
+            runCatching {
+                audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).filter { it.isSink }
+            }.getOrDefault(emptyList())
+
+        val bt =
+            sinks.firstOrNull {
+                it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                    it.type == AudioDeviceInfo.TYPE_BLE_HEADSET ||
+                    it.type == AudioDeviceInfo.TYPE_BLE_SPEAKER ||
+                    it.type == AudioDeviceInfo.TYPE_HEARING_AID
+            }
+        if (bt != null) {
+            val rawName = bt.productName?.toString()?.trim().orEmpty().ifBlank { "Bluetooth Audio" }
+            val key = "bt:${rawName.lowercase().replace(Regex("[^a-z0-9]+"), "-")}"
+            return AudioOutputDeviceInfo(id = key, name = rawName, kind = "Bluetooth")
+        }
+
+        val usb =
+            sinks.firstOrNull {
+                it.type == AudioDeviceInfo.TYPE_USB_HEADSET ||
+                    it.type == AudioDeviceInfo.TYPE_USB_DEVICE
+            }
+        if (usb != null) {
+            val rawName = usb.productName?.toString()?.trim().orEmpty().ifBlank { "USB Audio" }
+            val key = "usb:${rawName.lowercase().replace(Regex("[^a-z0-9]+"), "-")}"
+            return AudioOutputDeviceInfo(id = key, name = rawName, kind = "USB")
+        }
+
+        val wired =
+            sinks.firstOrNull {
+                it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+                    it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET
+            }
+        if (wired != null) {
+            return AudioOutputDeviceInfo(id = "wired:headphones", name = "Wired Headphones", kind = "Wired")
+        }
+
+        return AudioOutputDeviceInfo(id = "speaker:default", name = "Phone Speaker", kind = "Speaker")
+    }
+
+    fun refreshActiveOutputDevice(applyAutoSwitch: Boolean) {
+        val detected = detectCurrentOutputDevice()
+        val previous = activeOutputDevice.value
+        activeOutputDevice.value = detected
+        if (!applyAutoSwitch || detected.id == previous.id) return
+
+        ioScope.launch {
+            val prefs = runCatching { dataStore.data.first() }.getOrNull() ?: return@launch
+            val autoSwitchEnabled = prefs[EqualizerAutoSwitchByDeviceKey] ?: true
+            if (!autoSwitchEnabled) return@launch
+
+            val rawMap = prefs[EqualizerDeviceProfilesJsonKey].orEmpty()
+            if (rawMap.isBlank()) return@launch
+            val deviceMap =
+                runCatching { EqualizerJson.json.decodeFromString<Map<String, String>>(rawMap) }
+                    .getOrNull()
+                    ?: return@launch
+            val targetProfileId = deviceMap[detected.id]?.takeIf { it.isNotBlank() } ?: return@launch
+
+            val appliedLabel: String? =
+                when {
+                    targetProfileId == "flat" -> {
+                        val encoded = encodeBandLevelsMb(List(TenBandEqAudioProcessor.BAND_COUNT) { 0 })
+                        dataStore.edit { p ->
+                            p[EqualizerEnabledKey] = true
+                            p[EqualizerBandLevelsMbKey] = encoded
+                            p[EqualizerSelectedProfileIdKey] = "flat"
+                        }
+                        "Flat"
+                    }
+                    targetProfileId.startsWith("system:") -> {
+                        val idx = targetProfileId.removePrefix("system:").toIntOrNull()
+                        val preset = idx?.let { SoftwareEqDefaults.builtInPresets.getOrNull(it) }
+                        if (preset != null) {
+                            dataStore.edit { p ->
+                                p[EqualizerEnabledKey] = true
+                                p[EqualizerBandLevelsMbKey] = encodeBandLevelsMb(preset.bandLevelsMb)
+                                p[EqualizerSelectedProfileIdKey] = targetProfileId
+                            }
+                            preset.name
+                        } else {
+                            null
+                        }
+                    }
+                    targetProfileId.startsWith("profile:") -> {
+                        val id = targetProfileId.removePrefix("profile:")
+                        val payload =
+                            runCatching {
+                                EqualizerJson.json.decodeFromString<EqProfilesPayload>(
+                                    prefs[EqualizerCustomProfilesJsonKey].orEmpty(),
+                                )
+                            }.getOrNull()
+                        val profile = payload?.profiles?.firstOrNull { it.id == id }
+                        if (profile != null) {
+                            dataStore.edit { p ->
+                                p[EqualizerEnabledKey] = true
+                                p[EqualizerBandLevelsMbKey] = encodeBandLevelsMb(profile.bandLevelsMb)
+                                p[EqualizerOutputGainMbKey] = profile.outputGainMb
+                                p[EqualizerOutputGainEnabledKey] = profile.outputGainMb != 0
+                                p[EqualizerBassBoostStrengthKey] = profile.bassBoostStrength
+                                p[EqualizerBassBoostEnabledKey] = profile.bassBoostStrength != 0
+                                p[EqualizerVirtualizerStrengthKey] = profile.virtualizerStrength
+                                p[EqualizerVirtualizerEnabledKey] = profile.virtualizerStrength != 0
+                                p[EqualizerSelectedProfileIdKey] = targetProfileId
+                            }
+                            profile.name
+                        } else {
+                            null
+                        }
+                    }
+                    else -> null
+                }
+
+            if (appliedLabel != null) {
+                scope.launch {
+                    android.widget.Toast
+                        .makeText(
+                            context,
+                            "Auto-EQ: $appliedLabel (${detected.name})",
+                            android.widget.Toast.LENGTH_SHORT,
+                        ).show()
+                }
+            }
+        }
     }
 
     fun decodeBandLevelsMb(raw: String?): List<Int> {

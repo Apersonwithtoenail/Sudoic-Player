@@ -53,7 +53,20 @@ internal object SudoicAudioExporter {
         val fileName: String,
         val mimeType: String,
         val usedFormat: SudoicDownloadFormat,
+        val passthroughRaw: Boolean = false,
     )
+
+    private enum class DetectedSourceFormat(
+        val ext: String,
+        val mime: String,
+        val isLossless: Boolean,
+    ) {
+        FLAC("flac", "audio/flac", true),
+        WAV("wav", "audio/x-wav", true),
+        OPUS("opus", "audio/ogg", false),
+        MP3("mp3", "audio/mpeg", false),
+        M4A("m4a", "audio/mp4", false),
+    }
 
     fun exportFromCache(
         context: Context,
@@ -63,6 +76,7 @@ internal object SudoicAudioExporter {
         artist: String,
         album: String,
         desiredFormat: SudoicDownloadFormat,
+        preventFakeLossless: Boolean = true,
     ): String? {
         val safeTitle = sanitizeFileName(title.ifBlank { mediaId })
         val safeArtist = sanitizeFileName(artist.ifBlank { "Unknown Artist" })
@@ -74,11 +88,22 @@ internal object SudoicAudioExporter {
         var encodedTemp: File? = null
 
         try {
+            val candidateKeys =
+                listOf(
+                    mediaId,
+                    "stream_v2_FLAC_$mediaId",
+                    "stream_v2_YT_MUSIC_$mediaId",
+                )
+            val cacheKey =
+                candidateKeys.firstOrNull { key ->
+                    runCatching { downloadCache.getCachedSpans(key).isNotEmpty() }.getOrDefault(false)
+                } ?: mediaId
+
             val readDataSource = CacheDataSource.Factory()
                 .setCache(downloadCache)
                 .setUpstreamDataSourceFactory(null)
                 .createDataSource()
-            val spec = DataSpec.Builder().setUri(mediaId.toUri()).setKey(mediaId).build()
+            val spec = DataSpec.Builder().setUri(mediaId.toUri()).setKey(cacheKey).build()
 
             rawTemp.outputStream().use { out ->
                 DataSourceInputStream(readDataSource, spec).use { input ->
@@ -97,29 +122,35 @@ internal object SudoicAudioExporter {
                 rawFile = rawTemp,
                 safeTitle = safeTitle,
                 desiredFormat = desiredFormat,
+                preventFakeLossless = preventFakeLossless,
             )
 
-            val sourceFile: File = when (target.usedFormat) {
-                SudoicDownloadFormat.ORIGINAL, SudoicDownloadFormat.M4A -> rawTemp
-                SudoicDownloadFormat.WAV -> {
-                    val outWav = File.createTempFile("out_", ".wav", workDir)
-                    encodeWav(rawTemp, outWav)
-                    encodedTemp = outWav
-                    outWav
+            val sourceFile: File =
+                if (target.passthroughRaw) {
+                    rawTemp
+                } else {
+                    when (target.usedFormat) {
+                        SudoicDownloadFormat.ORIGINAL, SudoicDownloadFormat.M4A -> rawTemp
+                        SudoicDownloadFormat.WAV -> {
+                            val outWav = File.createTempFile("out_", ".wav", workDir)
+                            encodeWav(rawTemp, outWav)
+                            encodedTemp = outWav
+                            outWav
+                        }
+                        SudoicDownloadFormat.FLAC -> {
+                            val outFlac = File.createTempFile("out_", ".flac", workDir)
+                            encodeFlac(rawTemp, outFlac, title, artist, album)
+                            encodedTemp = outFlac
+                            outFlac
+                        }
+                        SudoicDownloadFormat.MP3 -> {
+                            val outMp3 = File.createTempFile("out_", ".mp3", workDir)
+                            encodeMp3(rawTemp, outMp3, bitrateKbps = 256, title = title, artist = artist, album = album)
+                            encodedTemp = outMp3
+                            outMp3
+                        }
+                    }
                 }
-                SudoicDownloadFormat.FLAC -> {
-                    val outFlac = File.createTempFile("out_", ".flac", workDir)
-                    encodeFlac(rawTemp, outFlac, title, artist, album)
-                    encodedTemp = outFlac
-                    outFlac
-                }
-                SudoicDownloadFormat.MP3 -> {
-                    val outMp3 = File.createTempFile("out_", ".mp3", workDir)
-                    encodeMp3(rawTemp, outMp3, bitrateKbps = 256, title = title, artist = artist, album = album)
-                    encodedTemp = outMp3
-                    outMp3
-                }
-            }
 
             val resolver = context.contentResolver
             val existing = resolver.query(
@@ -177,25 +208,78 @@ internal object SudoicAudioExporter {
         }
     }
 
+    private fun detectSourceFormat(rawFile: File): DetectedSourceFormat {
+        val header = ByteArray(12)
+        val read = runCatching { rawFile.inputStream().use { it.read(header) } }.getOrDefault(0)
+        if (read >= 4) {
+            if (header[0] == 'f'.code.toByte() && header[1] == 'L'.code.toByte() &&
+                header[2] == 'a'.code.toByte() && header[3] == 'C'.code.toByte()
+            ) {
+                return DetectedSourceFormat.FLAC
+            }
+            if (header[0] == 'R'.code.toByte() && header[1] == 'I'.code.toByte() &&
+                header[2] == 'F'.code.toByte() && header[3] == 'F'.code.toByte()
+            ) {
+                return DetectedSourceFormat.WAV
+            }
+            if (header[0] == 'O'.code.toByte() && header[1] == 'g'.code.toByte() &&
+                header[2] == 'g'.code.toByte() && header[3] == 'S'.code.toByte()
+            ) {
+                return DetectedSourceFormat.OPUS
+            }
+            if ((header[0] == 'I'.code.toByte() && header[1] == 'D'.code.toByte() && header[2] == '3'.code.toByte()) ||
+                ((header[0].toInt() and 0xFF) == 0xFF && (header[1].toInt() and 0xE0) == 0xE0)
+            ) {
+                return DetectedSourceFormat.MP3
+            }
+            if (read >= 8 && header[4] == 'f'.code.toByte() && header[5] == 't'.code.toByte() &&
+                header[6] == 'y'.code.toByte() && header[7] == 'p'.code.toByte()
+            ) {
+                return DetectedSourceFormat.M4A
+            }
+        }
+        val mime = detectMimeFromExtractor(rawFile).orEmpty().lowercase()
+        return when {
+            mime.contains("flac") -> DetectedSourceFormat.FLAC
+            mime.contains("wav") || mime.contains("raw") -> DetectedSourceFormat.WAV
+            mime.contains("opus") || mime.contains("ogg") || mime.contains("vorbis") -> DetectedSourceFormat.OPUS
+            mime.contains("mpeg") || mime.contains("mp3") -> DetectedSourceFormat.MP3
+            else -> DetectedSourceFormat.M4A
+        }
+    }
+
     private fun resolveExportTarget(
         rawFile: File,
         safeTitle: String,
         desiredFormat: SudoicDownloadFormat,
+        preventFakeLossless: Boolean,
     ): ExportTarget {
-        val detectedMime = detectMimeFromExtractor(rawFile) ?: "audio/mp4"
-        val isOpus = detectedMime.contains("opus", ignoreCase = true) || detectedMime.contains("ogg", ignoreCase = true)
+        val source = detectSourceFormat(rawFile)
 
-        return when (desiredFormat) {
-            SudoicDownloadFormat.ORIGINAL -> {
-                if (isOpus) {
-                    ExportTarget("$safeTitle.opus", "audio/ogg", SudoicDownloadFormat.ORIGINAL)
-                } else {
-                    ExportTarget("$safeTitle.m4a", "audio/mp4", SudoicDownloadFormat.ORIGINAL)
-                }
+        // Never inflate a lossy stream (e.g. YouTube Music Opus/AAC) into a huge fake FLAC/WAV
+        // when fake-lossless protection is enabled.
+        val effectiveFormat =
+            if (preventFakeLossless && !source.isLossless &&
+                (desiredFormat == SudoicDownloadFormat.FLAC || desiredFormat == SudoicDownloadFormat.WAV)
+            ) {
+                SudoicDownloadFormat.ORIGINAL
+            } else {
+                desiredFormat
             }
+
+        return when (effectiveFormat) {
+            SudoicDownloadFormat.ORIGINAL ->
+                ExportTarget(
+                    fileName = "$safeTitle.${source.ext}",
+                    mimeType = source.mime,
+                    usedFormat = SudoicDownloadFormat.ORIGINAL,
+                    passthroughRaw = true,
+                )
+
             SudoicDownloadFormat.M4A -> {
-                if (isOpus) {
-                    val m4aMime = "audio/mp4a-latm"
+                if (source == DetectedSourceFormat.M4A) {
+                    ExportTarget("$safeTitle.m4a", "audio/mp4", SudoicDownloadFormat.M4A, passthroughRaw = true)
+                } else {
                     val tempM4a = File.createTempFile("aac_", ".m4a", rawFile.parentFile)
                     try {
                         encodeMediaCodecAac(rawFile, tempM4a, bitrateBps = 192_000)
@@ -203,14 +287,34 @@ internal object SudoicAudioExporter {
                     } finally {
                         tempM4a.delete()
                     }
-                    ExportTarget("$safeTitle.m4a", "audio/mp4", SudoicDownloadFormat.M4A)
-                } else {
-                    ExportTarget("$safeTitle.m4a", "audio/mp4", SudoicDownloadFormat.M4A)
+                    ExportTarget("$safeTitle.m4a", "audio/mp4", SudoicDownloadFormat.M4A, passthroughRaw = true)
                 }
             }
-            SudoicDownloadFormat.WAV -> ExportTarget("$safeTitle.wav", "audio/x-wav", SudoicDownloadFormat.WAV)
-            SudoicDownloadFormat.FLAC -> ExportTarget("$safeTitle.flac", "audio/flac", SudoicDownloadFormat.FLAC)
-            SudoicDownloadFormat.MP3 -> ExportTarget("$safeTitle.mp3", "audio/mpeg", SudoicDownloadFormat.MP3)
+
+            SudoicDownloadFormat.WAV ->
+                ExportTarget(
+                    fileName = "$safeTitle.wav",
+                    mimeType = "audio/x-wav",
+                    usedFormat = SudoicDownloadFormat.WAV,
+                    passthroughRaw = (source == DetectedSourceFormat.WAV),
+                )
+
+            SudoicDownloadFormat.FLAC ->
+                ExportTarget(
+                    fileName = "$safeTitle.flac",
+                    mimeType = "audio/flac",
+                    usedFormat = SudoicDownloadFormat.FLAC,
+                    // Bit-for-bit passthrough when the downloaded stream is already true FLAC!
+                    passthroughRaw = (source == DetectedSourceFormat.FLAC),
+                )
+
+            SudoicDownloadFormat.MP3 ->
+                ExportTarget(
+                    fileName = "$safeTitle.mp3",
+                    mimeType = "audio/mpeg",
+                    usedFormat = SudoicDownloadFormat.MP3,
+                    passthroughRaw = (source == DetectedSourceFormat.MP3),
+                )
         }
     }
 

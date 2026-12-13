@@ -47,12 +47,21 @@ data class EqSettings(
     val virtualizerStrength: Int,
     val volumeBoostPercent: Int = TenBandEqAudioProcessor.MIN_VOLUME_BOOST_PERCENT,
     val softLimiterEnabled: Boolean = true,
+    val spatialMode: Int = TenBandEqAudioProcessor.SPATIAL_MODE_OFF,
+    val spatialStrength: Int = TenBandEqAudioProcessor.DEFAULT_SPATIAL_STRENGTH,
 ) {
     fun requiresSoftwareDsp(): Boolean =
         enabled ||
             (outputGainEnabled && outputGainMb != 0) ||
-            volumeBoostPercent > TenBandEqAudioProcessor.MIN_VOLUME_BOOST_PERCENT
+            volumeBoostPercent > TenBandEqAudioProcessor.MIN_VOLUME_BOOST_PERCENT ||
+            (spatialMode != TenBandEqAudioProcessor.SPATIAL_MODE_OFF && spatialStrength > 0)
 }
+
+data class AudioOutputDeviceInfo(
+    val id: String,
+    val name: String,
+    val kind: String,
+)
 
 data class BuiltInEqPreset(
     val name: String,

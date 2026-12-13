@@ -39,14 +39,16 @@ internal object VisionOsFastPathResolver {
         fetchAttemptId: Long,
         fetchStartNanos: Long,
     ): PlaybackData? {
-        val fastPathStartNanos = moe.rukamori.archivetune.playback.PlaybackTiming.nowNanos()
-        moe.rukamori.archivetune.playback.PlaybackTiming.log(
-            "FAST_PATH_START",
-            attemptId = fetchAttemptId,
-            mediaId = videoId,
-            startNanos = fastPathStartNanos,
-            extra = "status=START client=VISIONOS",
-        )
+        val fastPathStartNanos = if (moe.rukamori.archivetune.BuildConfig.DEBUG) moe.rukamori.archivetune.playback.PlaybackTiming.nowNanos() else 0L
+        if (moe.rukamori.archivetune.BuildConfig.DEBUG) {
+            moe.rukamori.archivetune.playback.PlaybackTiming.log(
+                "FAST_PATH_START",
+                attemptId = fetchAttemptId,
+                mediaId = videoId,
+                startNanos = fastPathStartNanos,
+                extra = "status=START client=VISIONOS",
+            )
+        }
 
         var fallbackReason = "unknown"
         try {
@@ -130,27 +132,29 @@ internal object VisionOsFastPathResolver {
                         }
                         CipherTrace.log("VISIONOS_SUCCESS", "itag=${selectedFormat.itag} format=$formatType")
 
-                        moe.rukamori.archivetune.playback.PlaybackTiming.log(
-                            "FAST_PATH_SUCCESS",
-                            attemptId = fetchAttemptId,
-                            mediaId = videoId,
-                            startNanos = fastPathStartNanos,
-                            extra = "status=OK itag=${selectedFormat.itag}",
-                        )
-                        moe.rukamori.archivetune.playback.PlaybackTiming.log(
-                            "FAST_PATH_TOTAL",
-                            attemptId = fetchAttemptId,
-                            mediaId = videoId,
-                            startNanos = fastPathStartNanos,
-                            extra = "status=SUCCESS",
-                        )
-                        moe.rukamori.archivetune.playback.PlaybackTiming.log(
-                            "FINAL_CLIENT_USED",
-                            attemptId = fetchAttemptId,
-                            mediaId = videoId,
-                            startNanos = fetchStartNanos,
-                            extra = "client=${PlaybackClientSelector.describeClient(VISIONOS)} itag=${selectedFormat.itag}",
-                        )
+                        if (moe.rukamori.archivetune.BuildConfig.DEBUG) {
+                            moe.rukamori.archivetune.playback.PlaybackTiming.log(
+                                "FAST_PATH_SUCCESS",
+                                attemptId = fetchAttemptId,
+                                mediaId = videoId,
+                                startNanos = fastPathStartNanos,
+                                extra = "status=OK itag=${selectedFormat.itag}",
+                            )
+                            moe.rukamori.archivetune.playback.PlaybackTiming.log(
+                                "FAST_PATH_TOTAL",
+                                attemptId = fetchAttemptId,
+                                mediaId = videoId,
+                                startNanos = fastPathStartNanos,
+                                extra = "status=SUCCESS",
+                            )
+                            moe.rukamori.archivetune.playback.PlaybackTiming.log(
+                                "FINAL_CLIENT_USED",
+                                attemptId = fetchAttemptId,
+                                mediaId = videoId,
+                                startNanos = fetchStartNanos,
+                                extra = "client=${PlaybackClientSelector.describeClient(VISIONOS)} itag=${selectedFormat.itag}",
+                            )
+                        }
 
                         return PlaybackData(
                             response.playerConfig?.audioConfig,
@@ -171,20 +175,22 @@ internal object VisionOsFastPathResolver {
             fallbackReason = "exception_${e.javaClass.simpleName}"
         }
 
-        moe.rukamori.archivetune.playback.PlaybackTiming.log(
-            "FAST_PATH_FALLBACK",
-            attemptId = fetchAttemptId,
-            mediaId = videoId,
-            startNanos = fastPathStartNanos,
-            extra = "status=FALLBACK reason=$fallbackReason",
-        )
-        moe.rukamori.archivetune.playback.PlaybackTiming.log(
-            "FAST_PATH_TOTAL",
-            attemptId = fetchAttemptId,
-            mediaId = videoId,
-            startNanos = fastPathStartNanos,
-            extra = "status=FALLBACK",
-        )
+        if (moe.rukamori.archivetune.BuildConfig.DEBUG) {
+            moe.rukamori.archivetune.playback.PlaybackTiming.log(
+                "FAST_PATH_FALLBACK",
+                attemptId = fetchAttemptId,
+                mediaId = videoId,
+                startNanos = fastPathStartNanos,
+                extra = "status=FALLBACK reason=$fallbackReason",
+            )
+            moe.rukamori.archivetune.playback.PlaybackTiming.log(
+                "FAST_PATH_TOTAL",
+                attemptId = fetchAttemptId,
+                mediaId = videoId,
+                startNanos = fastPathStartNanos,
+                extra = "status=FALLBACK",
+            )
+        }
         return null
     }
 }

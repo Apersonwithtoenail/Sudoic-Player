@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.playback.AudioOutputDeviceInfo
 import moe.rukamori.archivetune.playback.EqCapabilities
 
 @Composable
@@ -46,6 +47,9 @@ internal fun EqualizerDialogContent(
     selectedProfileId: String,
     currentProfileTitle: String,
     currentProfileSupportingText: String,
+    activeDevice: AudioOutputDeviceInfo,
+    autoSwitchByDevice: Boolean,
+    assignedDeviceProfileTitle: String?,
     caps: EqCapabilities?,
     bandCount: Int,
     bandLevelsMb: List<Int>,
@@ -55,6 +59,8 @@ internal fun EqualizerDialogContent(
     outputGainLocal: Int,
     volumeBoostLocal: Int,
     softLimiterEnabled: Boolean,
+    spatialMode: Int,
+    spatialStrengthLocal: Int,
     bassBoostEnabled: Boolean,
     bassBoostStrengthLocal: Int,
     virtualizerEnabled: Boolean,
@@ -67,6 +73,9 @@ internal fun EqualizerDialogContent(
     onShowManageProfiles: () -> Unit,
     onShowSaveProfile: () -> Unit,
     onImportClick: () -> Unit,
+    onAutoSwitchByDeviceChange: (Boolean) -> Unit,
+    onAssignCurrentToDevice: () -> Unit,
+    onClearDeviceAssignment: () -> Unit,
     onResetBands: () -> Unit,
     onBandLevelsChange: (List<Int>) -> Unit,
     onBandLevelsChangeFinished: () -> Unit,
@@ -76,6 +85,9 @@ internal fun EqualizerDialogContent(
     onVolumeBoostLocalChange: (Int) -> Unit,
     onVolumeBoostFinished: (Int) -> Unit,
     onSoftLimiterEnabledChange: (Boolean) -> Unit,
+    onSpatialModeChange: (Int) -> Unit,
+    onSpatialStrengthLocalChange: (Int) -> Unit,
+    onSpatialStrengthFinished: (Int) -> Unit,
     onBassBoostEnabledChange: (Boolean) -> Unit,
     onBassBoostStrengthChange: (Int) -> Unit,
     onBassBoostFinished: (Int) -> Unit,
@@ -143,6 +155,15 @@ internal fun EqualizerDialogContent(
             onImportClick = onImportClick,
         )
 
+        EqualizerDeviceAutoSwitchSection(
+            activeDevice = activeDevice,
+            autoSwitchEnabled = autoSwitchByDevice,
+            assignedProfileTitle = assignedDeviceProfileTitle,
+            onAutoSwitchEnabledChange = onAutoSwitchByDeviceChange,
+            onAssignCurrentToDevice = onAssignCurrentToDevice,
+            onClearDeviceAssignment = onClearDeviceAssignment,
+        )
+
         EqualizerBandsSection(
             caps = caps,
             bandCount = bandCount,
@@ -159,6 +180,8 @@ internal fun EqualizerDialogContent(
             outputGainLocal = outputGainLocal,
             volumeBoostLocal = volumeBoostLocal,
             softLimiterEnabled = softLimiterEnabled,
+            spatialMode = spatialMode,
+            spatialStrengthLocal = spatialStrengthLocal,
             bassBoostEnabled = bassBoostEnabled,
             bassBoostStrengthLocal = bassBoostStrengthLocal,
             virtualizerEnabled = virtualizerEnabled,
@@ -169,6 +192,9 @@ internal fun EqualizerDialogContent(
             onVolumeBoostLocalChange = onVolumeBoostLocalChange,
             onVolumeBoostFinished = onVolumeBoostFinished,
             onSoftLimiterEnabledChange = onSoftLimiterEnabledChange,
+            onSpatialModeChange = onSpatialModeChange,
+            onSpatialStrengthLocalChange = onSpatialStrengthLocalChange,
+            onSpatialStrengthFinished = onSpatialStrengthFinished,
             onBassBoostEnabledChange = onBassBoostEnabledChange,
             onBassBoostStrengthChange = onBassBoostStrengthChange,
             onBassBoostFinished = onBassBoostFinished,

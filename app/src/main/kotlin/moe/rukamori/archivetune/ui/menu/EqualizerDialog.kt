@@ -38,6 +38,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import moe.rukamori.archivetune.ui.main.LocalPlayerConnection
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.playback.AudioOutputDeviceInfo
+import moe.rukamori.archivetune.playback.EqProfile
 import moe.rukamori.archivetune.playback.EqProfilesPayload
 import moe.rukamori.archivetune.playback.SoftwareEqDefaults
 import moe.rukamori.archivetune.ui.menu.equalizer.AutoEqSearchDialog
@@ -46,9 +48,12 @@ import moe.rukamori.archivetune.ui.menu.equalizer.EqualizerManageProfilesDialog
 import moe.rukamori.archivetune.ui.menu.equalizer.EqualizerSaveProfileDialog
 import moe.rukamori.archivetune.ui.menu.equalizer.applyProfileToEqualizer
 import moe.rukamori.archivetune.ui.menu.equalizer.decodeBandLevelsMb
+import moe.rukamori.archivetune.ui.menu.equalizer.decodeDeviceProfilesMap
 import moe.rukamori.archivetune.ui.menu.equalizer.decodeProfilesPayload
 import moe.rukamori.archivetune.ui.menu.equalizer.encodeBandLevelsMb
+import moe.rukamori.archivetune.ui.menu.equalizer.encodeDeviceProfilesMap
 import moe.rukamori.archivetune.ui.menu.equalizer.encodeProfilesPayload
+import java.util.UUID
 import moe.rukamori.archivetune.ui.menu.equalizer.rememberEqualizerExportLauncher
 import moe.rukamori.archivetune.ui.menu.equalizer.rememberEqualizerImportLauncher
 import moe.rukamori.archivetune.ui.menu.equalizer.rememberEqualizerState
@@ -64,6 +69,10 @@ fun EqualizerDialog(
     val context = LocalContext.current
     val playerConnection = LocalPlayerConnection.current
     val serviceCapsState = playerConnection?.service?.eqCapabilities?.collectAsStateWithLifecycle()
+    val activeDeviceState = playerConnection?.service?.activeOutputDevice?.collectAsStateWithLifecycle()
+    val activeDevice =
+        activeDeviceState?.value
+            ?: AudioOutputDeviceInfo(id = "speaker:default", name = "Phone Speaker", kind = "Speaker")
 
     val eqState = rememberEqualizerState()
 
@@ -78,6 +87,9 @@ fun EqualizerDialog(
     var volumeBoostLocal by rememberSaveable { mutableIntStateOf(eqState.volumeBoostPercent) }
     LaunchedEffect(eqState.volumeBoostPercent) { volumeBoostLocal = eqState.volumeBoostPercent }
 
+    var spatialStrengthLocal by rememberSaveable { mutableIntStateOf(eqState.spatialStrength) }
+    LaunchedEffect(eqState.spatialStrength) { spatialStrengthLocal = eqState.spatialStrength }
+
     var bassBoostStrengthLocal by rememberSaveable { mutableIntStateOf(eqState.bassBoostStrength) }
     LaunchedEffect(eqState.bassBoostStrength) { bassBoostStrengthLocal = eqState.bassBoostStrength }
 
@@ -90,6 +102,23 @@ fun EqualizerDialog(
     }
 
     val profiles = remember(eqState.customProfilesJson) { decodeProfilesPayload(eqState.customProfilesJson).profiles }
+    val deviceProfilesMap = remember(eqState.deviceProfilesJson) { decodeDeviceProfilesMap(eqState.deviceProfilesJson) }
+    val assignedDeviceProfileId = deviceProfilesMap[activeDevice.id]
+    val assignedDeviceProfileTitle =
+        remember(assignedDeviceProfileId, caps.systemPresets, profiles) {
+            assignedDeviceProfileId?.let { id ->
+                when {
+                    id == "flat" -> "Flat"
+                    id.startsWith("system:") ->
+                        id.removePrefix("system:").toIntOrNull()?.let { caps.systemPresets.getOrNull(it) }
+                    id.startsWith("profile:") -> {
+                        val pid = id.removePrefix("profile:")
+                        profiles.firstOrNull { it.id == pid }?.name
+                    }
+                    else -> null
+                }
+            }
+        }
     val (currentProfileTitle, currentProfileSupportingText) =
         resolveProfileTitleAndSubtitle(
             selectedProfileId = eqState.selectedProfileId,
@@ -219,6 +248,9 @@ fun EqualizerDialog(
                     selectedProfileId = eqState.selectedProfileId,
                     currentProfileTitle = currentProfileTitle,
                     currentProfileSupportingText = currentProfileSupportingText,
+                    activeDevice = activeDevice,
+                    autoSwitchByDevice = eqState.autoSwitchByDevice,
+                    assignedDeviceProfileTitle = assignedDeviceProfileTitle,
                     caps = caps,
                     bandCount = bandCount,
                     bandLevelsMb = bandLevelsMb,
@@ -228,6 +260,8 @@ fun EqualizerDialog(
                     outputGainLocal = outputGainLocal,
                     volumeBoostLocal = volumeBoostLocal,
                     softLimiterEnabled = eqState.softLimiterEnabled,
+                    spatialMode = eqState.spatialMode,
+                    spatialStrengthLocal = spatialStrengthLocal,
                     bassBoostEnabled = eqState.bassBoostEnabled,
                     bassBoostStrengthLocal = bassBoostStrengthLocal,
                     virtualizerEnabled = eqState.virtualizerEnabled,
@@ -261,6 +295,54 @@ fun EqualizerDialog(
                     onShowManageProfiles = { showManageProfilesDialog = true },
                     onShowSaveProfile = { showSaveProfileDialog = true },
                     onImportClick = { importFileLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                    onAutoSwitchByDeviceChange = { eqState.setAutoSwitchByDevice(it) },
+                    onAssignCurrentToDevice = {
+                        val targetId =
+                            if (eqState.selectedProfileId == "flat" ||
+                                eqState.selectedProfileId.startsWith("system:") ||
+                                eqState.selectedProfileId.startsWith("profile:")
+                            ) {
+                                eqState.selectedProfileId
+                            } else {
+                                // Save current manual curve automatically as a profile for this device
+                                val deviceProfile =
+                                    EqProfile(
+                                        id = "device-${activeDevice.id.hashCode()}-${UUID.randomUUID().toString().take(6)}",
+                                        name = "${activeDevice.name} EQ",
+                                        bandCenterFreqHz = caps.centerFreqHz,
+                                        bandLevelsMb = bandLevelsMb,
+                                        outputGainMb = if (eqState.outputGainEnabled) eqState.outputGainMb else 0,
+                                        bassBoostStrength = if (eqState.bassBoostEnabled) eqState.bassBoostStrength else 0,
+                                        virtualizerStrength = if (eqState.virtualizerEnabled) eqState.virtualizerStrength else 0,
+                                    )
+                                val updatedPayload =
+                                    EqProfilesPayload(
+                                        profiles = (profiles + deviceProfile).sortedBy { it.name.lowercase() },
+                                    )
+                                eqState.setCustomProfilesJson(encodeProfilesPayload(updatedPayload))
+                                val pid = "profile:${deviceProfile.id}"
+                                eqState.setSelectedProfileId(pid)
+                                pid
+                            }
+                        val updatedMap = deviceProfilesMap.toMutableMap().apply { put(activeDevice.id, targetId) }
+                        eqState.setDeviceProfilesJson(encodeDeviceProfilesMap(updatedMap))
+                        android.widget.Toast
+                            .makeText(
+                                context,
+                                "Assigned EQ to ${activeDevice.name}",
+                                android.widget.Toast.LENGTH_SHORT,
+                            ).show()
+                    },
+                    onClearDeviceAssignment = {
+                        val updatedMap = deviceProfilesMap.toMutableMap().apply { remove(activeDevice.id) }
+                        eqState.setDeviceProfilesJson(encodeDeviceProfilesMap(updatedMap))
+                        android.widget.Toast
+                            .makeText(
+                                context,
+                                "Cleared Auto-EQ for ${activeDevice.name}",
+                                android.widget.Toast.LENGTH_SHORT,
+                            ).show()
+                    },
                     onResetBands = {
                         eqState.setSelectedProfileId("manual")
                         eqState.setBandLevelsRaw(encodeBandLevelsMb(List(bandCount) { 0 }))
@@ -282,6 +364,9 @@ fun EqualizerDialog(
                     onVolumeBoostLocalChange = { volumeBoostLocal = it },
                     onVolumeBoostFinished = { eqState.setVolumeBoostPercent(it) },
                     onSoftLimiterEnabledChange = { eqState.setSoftLimiterEnabled(it) },
+                    onSpatialModeChange = { eqState.setSpatialMode(it) },
+                    onSpatialStrengthLocalChange = { spatialStrengthLocal = it },
+                    onSpatialStrengthFinished = { eqState.setSpatialStrength(it) },
                     onBassBoostEnabledChange = {
                         eqState.setSelectedProfileId("manual")
                         eqState.setBassBoostEnabled(it)
