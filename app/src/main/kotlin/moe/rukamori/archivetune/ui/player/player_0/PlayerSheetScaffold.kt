@@ -10,7 +10,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -46,6 +48,16 @@ internal fun PlayerSheetScaffold(
 ) {
     val appGlass = rememberAppGlassSpec()
     val useMiniRefractiveGlass = appGlass != null && expansionFraction.value < 0.25f
+    val miniGlassShape =
+        remember(dropState.isDocked) {
+            val bottomCorner = if (dropState.isDocked) 10.dp else 28.dp
+            RoundedCornerShape(
+                topStart = 32.dp,
+                topEnd = 32.dp,
+                bottomEnd = bottomCorner,
+                bottomStart = bottomCorner,
+            )
+        }
 
     Box(
         modifier = modifier
@@ -87,7 +99,7 @@ internal fun PlayerSheetScaffold(
                     if (useMiniRefractiveGlass && appGlass != null) {
                         Modifier.interTuneLiquidGlass(
                             glass = appGlass,
-                            shape = pillShape,
+                            shape = miniGlassShape,
                             tint = appGlass.tint(elevation = 6.dp, min = 0.58f, max = 0.95f),
                             refractionHeight = 12.dp,
                             refractionAmount = 24.dp,

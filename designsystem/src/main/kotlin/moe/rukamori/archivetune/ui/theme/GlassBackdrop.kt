@@ -7,6 +7,8 @@ package moe.rukamori.archivetune.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
@@ -124,13 +126,14 @@ fun Modifier.interTuneLiquidGlass(
     refractionAmount: Dp = 24.dp,
     chromaticAberration: Boolean = true,
 ): Modifier {
-    val currentShape = rememberUpdatedState(shape)
+    val safeShape = if (shape is CornerBasedShape) shape else RoundedCornerShape(28.dp)
+    val currentShape = rememberUpdatedState(safeShape)
     val shapeProvider = remember { { currentShape.value } }
     if (glass.still) {
         return this
             .stillGlass(shapeProvider)
-            .background(glass.stillFill(), shape)
-            .background(tint, shape)
+            .background(glass.stillFill(), safeShape)
+            .background(tint, safeShape)
     }
     return this
         .drawBackdrop(
@@ -147,5 +150,5 @@ fun Modifier.interTuneLiquidGlass(
                 )
             },
         )
-        .background(tint, shape)
+        .background(tint, safeShape)
 }
