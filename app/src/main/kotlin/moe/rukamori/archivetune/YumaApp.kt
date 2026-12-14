@@ -36,6 +36,8 @@ import moe.rukamori.archivetune.constants.HomeBackgroundParallaxEnabledKey
 import moe.rukamori.archivetune.constants.HomeBackgroundParallaxStrengthKey
 import moe.rukamori.archivetune.constants.HomeBackgroundStyle
 import moe.rukamori.archivetune.constants.HomeBackgroundStyleKey
+import moe.rukamori.archivetune.constants.LiquidGlassEnabledKey
+import moe.rukamori.archivetune.constants.LiquidGlassIntensityKey
 import moe.rukamori.archivetune.constants.MarqueeEnabledKey
 import moe.rukamori.archivetune.constants.PureBlackKey
 import moe.rukamori.archivetune.constants.RandomHomeBackgroundOnStartupKey
@@ -54,6 +56,7 @@ import moe.rukamori.archivetune.ui.screens.onboarding.OnboardingRoute
 import moe.rukamori.archivetune.ui.screens.settings.DarkMode
 import moe.rukamori.archivetune.ui.system.SystemBarController
 import moe.rukamori.archivetune.ui.theme.ArchiveTuneTheme
+import moe.rukamori.archivetune.ui.theme.LiquidGlassConfig
 import moe.rukamori.archivetune.utils.SyncUtils
 import moe.rukamori.archivetune.utils.dataStore
 import moe.rukamori.archivetune.utils.isLowRamDevice
@@ -158,6 +161,15 @@ fun YumaApp(
         }
     val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
     val pureBlack = pureBlackEnabled && useDarkTheme
+    val liquidGlassEnabled by rememberPreference(LiquidGlassEnabledKey, defaultValue = true)
+    val liquidGlassIntensity by rememberPreference(LiquidGlassIntensityKey, defaultValue = 0.75f)
+    val liquidGlassConfig =
+        remember(liquidGlassEnabled, liquidGlassIntensity) {
+            LiquidGlassConfig(
+                enabled = liquidGlassEnabled,
+                intensity = liquidGlassIntensity,
+            )
+        }
 
     val dynamicThemeColorState =
         rememberDynamicThemeColor(
@@ -184,6 +196,7 @@ fun YumaApp(
         disableAnimations = disableAnimations,
         fontPreference = fontPreference,
         customFontUri = customFontUri,
+        liquidGlassConfig = liquidGlassConfig,
     ) {
         LaunchedEffect(useDarkTheme) {
             systemBarController.setSystemBarAppearance(useDarkTheme)

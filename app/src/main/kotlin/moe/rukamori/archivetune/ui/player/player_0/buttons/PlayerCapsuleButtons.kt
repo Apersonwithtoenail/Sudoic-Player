@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.ui.haptics.rememberYumaHaptics
 import moe.rukamori.archivetune.ui.state.PlayerUiState
+import moe.rukamori.archivetune.ui.theme.LocalLiquidGlassConfig
+import moe.rukamori.archivetune.ui.theme.liquidGlass
 
 // =================================================================
 // БЛОК НАСТРОЕК: МЕНЯЙ ЦИФРЫ ТУТ, И ВСЯ КАПСУЛА ПЕРЕПИШЕТСЯ САМА
@@ -63,13 +65,26 @@ fun PlayerControlCapsule(
         contentAlignment = Alignment.Center
     ) {
         val capsuleShape = RoundedCornerShape(50)
+        val liquidGlass = LocalLiquidGlassConfig.current
 
         Row(
             modifier = Modifier
                 .height(CapsuleHeight)
-                .clip(capsuleShape)
-                .background(Color(0x14FFFFFF))
-                .border(BorderStroke(1.dp, Color(0x22FFFFFF)), capsuleShape)
+                .then(
+                    if (liquidGlass.enabled) {
+                        Modifier.liquidGlass(
+                            shape = capsuleShape,
+                            containerColor = Color(0x1EFFFFFF),
+                            tintColor = Color(state.vibrantColor),
+                            strokeWidth = 1.dp,
+                        )
+                    } else {
+                        Modifier
+                            .clip(capsuleShape)
+                            .background(Color(0x14FFFFFF))
+                            .border(BorderStroke(1.dp, Color(0x22FFFFFF)), capsuleShape)
+                    },
+                )
                 .padding(horizontal = CapsuleHorizontalPadding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceEvenly

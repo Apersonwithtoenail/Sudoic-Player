@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import moe.rukamori.archivetune.ui.theme.LocalLiquidGlassConfig
+import moe.rukamori.archivetune.ui.theme.liquidGlass
 
 internal object CapsuleDefaults {
     val Shape: Shape = RoundedCornerShape(24.dp)
@@ -52,6 +54,7 @@ internal fun OverlayCapsuleShell(
     progressProvider: (() -> Float)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val liquidGlass = LocalLiquidGlassConfig.current
     val capsuleColor = if (isBlurBackgroundEnabled) Color.Black else Color(darkMutedColor)
     val topPadding = CapsuleDefaults.topPadding()
 
@@ -72,11 +75,22 @@ internal fun OverlayCapsuleShell(
                     Modifier
                 }
             )
-            .background(capsuleColor, CapsuleDefaults.Shape)
+            .then(
+                if (liquidGlass.enabled) {
+                    Modifier.liquidGlass(
+                        shape = CapsuleDefaults.Shape,
+                        containerColor = if (isBlurBackgroundEnabled) Color.Black.copy(alpha = 0.56f) else Color(darkMutedColor).copy(alpha = 0.80f),
+                        tintColor = Color.White,
+                        strokeWidth = 1.dp,
+                    )
+                } else {
+                    Modifier.background(capsuleColor, CapsuleDefaults.Shape)
+                },
+            )
     ) {
         content()
 
-        if (isBlurBackgroundEnabled) {
+        if (isBlurBackgroundEnabled && !liquidGlass.enabled) {
             Box(
                 modifier = Modifier
                     .matchParentSize()

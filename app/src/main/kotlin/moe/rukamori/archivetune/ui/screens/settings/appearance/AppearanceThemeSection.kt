@@ -7,14 +7,23 @@
 package moe.rukamori.archivetune.ui.screens.settings
 
 import android.os.Build
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.AppFontPreference
 import moe.rukamori.archivetune.constants.SplashShapePreference
@@ -41,6 +50,10 @@ fun AppearanceThemeSection(
         useDarkTheme = state.useDarkTheme,
         pureBlack = state.pureBlack,
         onPureBlackChange = actions.onPureBlackChange,
+        liquidGlassEnabled = state.liquidGlassEnabled,
+        onLiquidGlassEnabledChange = actions.onLiquidGlassEnabledChange,
+        liquidGlassIntensity = state.liquidGlassIntensity,
+        onLiquidGlassIntensityChange = actions.onLiquidGlassIntensityChange,
         splashOverlayEnabled = state.splashOverlayEnabled,
         onSplashOverlayEnabledChange = actions.onSplashOverlayEnabledChange,
         splashShapePreference = state.splashShapePreference,
@@ -68,6 +81,10 @@ fun AppearanceThemeSection(
     useDarkTheme: Boolean,
     pureBlack: Boolean,
     onPureBlackChange: (Boolean) -> Unit,
+    liquidGlassEnabled: Boolean = true,
+    onLiquidGlassEnabledChange: (Boolean) -> Unit = {},
+    liquidGlassIntensity: Float = 0.75f,
+    onLiquidGlassIntensityChange: (Float) -> Unit = {},
     splashOverlayEnabled: Boolean,
     onSplashOverlayEnabledChange: (Boolean) -> Unit,
     splashShapePreference: SplashShapePreference,
@@ -127,6 +144,49 @@ fun AppearanceThemeSection(
                 checked = pureBlack,
                 onCheckedChange = onPureBlackChange,
             )
+        }
+
+        item {
+            SwitchPreference(
+                title = { Text("Liquid Glass UI") },
+                description = "Frosted translucent glass dock, player capsules, pills, and cards with specular rim lighting",
+                icon = { Icon(painterResource(R.drawable.auto_awesome), null, modifier = Modifier.size(24.dp)) },
+                checked = liquidGlassEnabled,
+                onCheckedChange = onLiquidGlassEnabledChange,
+            )
+        }
+
+        item(visible = liquidGlassEnabled) {
+            val intensityPercent = (liquidGlassIntensity.coerceIn(0.30f, 1.0f) * 100f).roundToInt()
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 10.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Glass Intensity",
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = "$intensityPercent%",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Slider(
+                    value = liquidGlassIntensity.coerceIn(0.30f, 1.0f),
+                    onValueChange = onLiquidGlassIntensityChange,
+                    valueRange = 0.30f..1.0f,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
 
         item {

@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.ui.state.PlayerUiState
+import moe.rukamori.archivetune.ui.theme.LocalLiquidGlassConfig
+import moe.rukamori.archivetune.ui.theme.liquidGlass
 
 private val ButtonClickAreaSize = 48.dp
 private val BottomBarIconSize = 28.dp
@@ -56,6 +58,8 @@ fun PlayerBottomBar(
             iconRes = R.drawable.lyrics,
             tint = lyricsColor,
             size = BottomBarIconSize,
+            isActive = isLyricsActive,
+            accentColor = Color(state.vibrantColor),
             enabled = enabled
         ) {
             onAction(PlayerAction.Lyrics)
@@ -64,6 +68,8 @@ fun PlayerBottomBar(
             iconRes = R.drawable.queue_music,
             tint = queueColor,
             size = BottomBarIconSize,
+            isActive = false,
+            accentColor = Color(state.vibrantColor),
             enabled = enabled
         ) {
             onOpenQueue()
@@ -77,9 +83,11 @@ private fun AiryIconButton(
     tint: Color,
     size: androidx.compose.ui.unit.Dp,
     isActive: Boolean = false,
+    accentColor: Color = Color.White,
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
+    val liquidGlass = LocalLiquidGlassConfig.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -88,11 +96,23 @@ private fun AiryIconButton(
         label = "AiryButtonBounce"
     )
 
+    val glassModifier =
+        if (liquidGlass.enabled) {
+            Modifier.liquidGlass(
+                shape = CircleShape,
+                containerColor = if (isActive) accentColor.copy(alpha = 0.28f) else Color.White.copy(alpha = 0.10f),
+                tintColor = if (isActive) accentColor else Color.White,
+                strokeWidth = 0.95.dp,
+            )
+        } else {
+            Modifier.clip(CircleShape)
+        }
+
     Column(
         modifier = Modifier
             .size(ButtonClickAreaSize)
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(CircleShape)
+            .then(glassModifier)
             .then(
                 if (enabled) {
                     Modifier.clickable(interactionSource = interactionSource, indication = null, onClick = onClick)

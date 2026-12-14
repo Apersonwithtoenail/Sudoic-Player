@@ -39,6 +39,7 @@ import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
 import moe.rukamori.archivetune.constants.BlurNavBarKey
 import moe.rukamori.archivetune.ui.settings.SettingsDimensions
+import moe.rukamori.archivetune.ui.theme.LocalLiquidGlassConfig
 import moe.rukamori.archivetune.utils.rememberPreference
 
 @Composable
@@ -48,14 +49,22 @@ internal fun rememberMiniHazeStyle(
     gradientColor: Int = 0,
 ): HazeBlurStyle {
     val defaultContainer = MaterialTheme.colorScheme.surfaceContainer
+    val liquidGlass = LocalLiquidGlassConfig.current
     val tintColor = remember(pureBlack, gradientColor, defaultContainer) {
         if (pureBlack) Color.Black
         else if (gradientColor != 0) Color(gradientColor)
         else defaultContainer
     }
-    val fixedTintAlpha = if (pureBlack) SettingsDimensions.HazePureBlackTintAlpha else SettingsDimensions.HazeDefaultTintAlpha
+    val baseTintAlpha = if (pureBlack) SettingsDimensions.HazePureBlackTintAlpha else SettingsDimensions.HazeDefaultTintAlpha
+    val fixedTintAlpha =
+        if (liquidGlass.enabled) {
+            val k = liquidGlass.clampedIntensity
+            (baseTintAlpha * (0.90f - 0.22f * k)).coerceIn(0.30f, baseTintAlpha)
+        } else {
+            baseTintAlpha
+        }
 
-    return remember(tintColor, blurRadius, pureBlack, defaultContainer) {
+    return remember(tintColor, blurRadius, pureBlack, defaultContainer, fixedTintAlpha) {
         val tintEffect = HazeColorEffect.tint(tintColor.copy(alpha = fixedTintAlpha))
         HazeBlurStyle {
             backgroundColor(if (pureBlack) Color.Black else defaultContainer)
@@ -124,32 +133,87 @@ internal fun Modifier.playerSheetBackdrop(
 internal fun Modifier.playerSheetGlassBorder(
     expansionFractionProvider: () -> Float,
     density: Density,
-): Modifier = this.drawWithCache {
-    val strokeWidthPx = SettingsDimensions.GlassBorderThickness.toPx()
-    val halfStroke = strokeWidthPx / 2f
-    val borderBrush = Brush.verticalGradient(
-        0.0f to Color.White.copy(alpha = SettingsDimensions.GlassBorderTopAlpha),
-        1.0f to Color.Black.copy(alpha = SettingsDimensions.GlassBorderBottomAlpha)
-    )
+): Modifier = this.composed {
+    val liquidGlass = LocalLiquidGlassConfig.current
+    val primaryTint = MaterialTheme.colorScheme.primary
 
-    onDrawWithContent {
-        val fraction = expansionFractionProvider()
-        drawContent()
-
-        if (fraction < SettingsDimensions.FullyExpandedThreshold) {
-            val borderFade = (1f - (fraction / SettingsDimensions.ExpansionThresholdFraction)).coerceIn(0f, 1f)
-            if (borderFade > 0f) {
-                val radiusPx = with(density) {
-                    androidx.compose.ui.unit.lerp(32.dp, 0.dp, fraction.coerceIn(0f, 1f)).toPx()
-                }
-                drawRoundRect(
-                    brush = borderBrush,
-                    alpha = borderFade,
-                    topLeft = Offset(halfStroke, halfStroke),
-                    size = Size(size.width - strokeWidthPx, size.height - strokeWidthPx),
-                    cornerRadius = CornerRadius(radiusPx, radiusPx),
-                    style = Stroke(width = strokeWidthPx)
+    Modifier.drawWithCache {
+        val isLiquid = liquidGlass.enabled
+        val k = liquidGlass.clampedIntensity
+        val strokeWidthPx =
+            if (isLiquid) {
+                1.1.dp.toPx()
+            } else {
+                SettingsDimensions.GlassBorderThickness.toPx()
+            }
+        val halfStroke = strokeWidthPx / 2f
+        val borderBrush =
+            if (isLiquid) {
+                Brush.linearGradient(
+                    colorStops = arrayOf(
+                        0.0f to Color.White.copy(alpha = (0.48f * k).coerceIn(0f, 0.58f)),
+                        0.36f to primaryTint.copy(alpha = (0.22f * k).coerceIn(0f, 0.30f)),
+                        0.72f to Color.White.copy(alpha = (0.08f * k).coerceIn(0f, 0.16f)),
+                        1.0f to Color.White.copy(alpha = (0.26f * k).coerceIn(0f, 0.36f)),
+                    ),
+                    start = Offset.Zero,
+                    end = Offset(size.width, size.height),
                 )
+            } else {
+                Brush.verticalGradient(
+                    0.0f to Color.White.copy(alpha = SettingsDimensions.GlassBorderTopAlpha),
+                    1.0f to Color.Black.copy(alpha = SettingsDimensions.GlassBorderBottomAlpha)
+                )
+            }
+        val innerSheenBrush =
+            if (isLiquid) {
+                Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0.0f to Color.White.copy(alpha = 0.18f * k),
+                        0.34f to Color.White.copy(alpha = 0.03f * k),
+                        0.70f to Color.Transparent,
+                        1.0f to primaryTint.copy(alpha = 0.08f * k),
+                    ),
+                    startY = 0f,
+                    endY = size.height,
+                )
+            } else {
+                null
+            }
+
+        onDrawWithContent {
+            val fraction = expansionFractionProvider()
+            drawContent()
+
+            if (fraction < SettingsDimensions.FullyExpandedThreshold) {
+                val borderFade = (1f - (fraction / SettingsDimensions.ExpansionThresholdFraction)).coerceIn(0f, 1f)
+                if (borderFade > 0f) {
+                    val radiusPx = with(density) {
+                        androidx.compose.ui.unit.lerp(32.dp, 0.dp, fraction.coerceIn(0f, 1f)).toPx()
+                    }
+                    if (innerSheenBrush != null) {
+                        drawRoundRect(
+                            brush = innerSheenBrush,
+                            alpha = borderFade,
+                            topLeft = Offset.Zero,
+                            size = size,
+                            cornerRadius = CornerRadius(radiusPx, radiusPx),
+                        )
+                    }
+                    if (strokeWidthPx > 0f) {
+                        drawRoundRect(
+                            brush = borderBrush,
+                            alpha = borderFade,
+                            topLeft = Offset(halfStroke, halfStroke),
+                            size = Size(
+                                (size.width - strokeWidthPx).coerceAtLeast(0f),
+                                (size.height - strokeWidthPx).coerceAtLeast(0f),
+                            ),
+                            cornerRadius = CornerRadius(radiusPx, radiusPx),
+                            style = Stroke(width = strokeWidthPx)
+                        )
+                    }
+                }
             }
         }
     }

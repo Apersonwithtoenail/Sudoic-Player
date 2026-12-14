@@ -30,6 +30,8 @@ import moe.rukamori.archivetune.constants.DefaultOpenTabKey
 import moe.rukamori.archivetune.constants.DynamicThemeKey
 import moe.rukamori.archivetune.constants.FontPreferenceKey
 import moe.rukamori.archivetune.constants.LibraryFilter
+import moe.rukamori.archivetune.constants.LiquidGlassEnabledKey
+import moe.rukamori.archivetune.constants.LiquidGlassIntensityKey
 import moe.rukamori.archivetune.constants.MarqueeEnabledKey
 import moe.rukamori.archivetune.constants.PureBlackKey
 import moe.rukamori.archivetune.constants.QuickPicksDisplayMode
@@ -67,6 +69,16 @@ fun AppearanceSettings(navController: NavController) {
             defaultValue = DarkMode.AUTO,
         )
     val (pureBlack, onPureBlackChange) = rememberPreference(PureBlackKey, defaultValue = false)
+    val (liquidGlassEnabled, onLiquidGlassEnabledChange) =
+        rememberPreference(
+            LiquidGlassEnabledKey,
+            defaultValue = true,
+        )
+    val (liquidGlassIntensity, onLiquidGlassIntensityChange) =
+        rememberPreference(
+            LiquidGlassIntensityKey,
+            defaultValue = 0.75f,
+        )
     val (splashOverlayEnabled, onSplashOverlayEnabledChange) =
         rememberPreference(
             SplashOverlayEnabledKey,
@@ -169,6 +181,8 @@ fun AppearanceSettings(navController: NavController) {
             darkMode = darkMode,
             useDarkTheme = useDarkTheme,
             pureBlack = pureBlack,
+            liquidGlassEnabled = liquidGlassEnabled,
+            liquidGlassIntensity = liquidGlassIntensity,
             splashOverlayEnabled = splashOverlayEnabled,
             splashShapePreference = splashShapePreference,
             fontPreference = fontPreference,
@@ -194,6 +208,8 @@ fun AppearanceSettings(navController: NavController) {
                 onRandomThemeOnStartupChange = onRandomThemeOnStartupChange,
                 onDarkModeChange = onDarkModeChange,
                 onPureBlackChange = onPureBlackChange,
+                onLiquidGlassEnabledChange = onLiquidGlassEnabledChange,
+                onLiquidGlassIntensityChange = onLiquidGlassIntensityChange,
                 onSplashOverlayEnabledChange = onSplashOverlayEnabledChange,
                 onSplashShapePreferenceChange = onSplashShapePreferenceChange,
                 onNavigateCanvas = { navController.navigate(AppearanceContract.CANVAS_ROUTE) },

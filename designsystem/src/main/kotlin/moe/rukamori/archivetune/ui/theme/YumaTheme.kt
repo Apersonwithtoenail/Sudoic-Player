@@ -42,6 +42,17 @@ fun darkYumaColorScheme(
     rippleColor = colorScheme.onSurface.copy(alpha = 0.16f)
 )
 
+@Immutable
+data class LiquidGlassConfig(
+    val enabled: Boolean = true,
+    val intensity: Float = 0.75f,
+) {
+    val clampedIntensity: Float
+        get() = intensity.coerceIn(0.30f, 1.0f)
+}
+
+val LocalLiquidGlassConfig = staticCompositionLocalOf { LiquidGlassConfig() }
+
 val LocalYumaColors = staticCompositionLocalOf<YumaColorScheme> {
     error("No YumaColorScheme provided. Make sure to wrap content in YumaTheme.")
 }
@@ -49,6 +60,7 @@ val LocalYumaColors = staticCompositionLocalOf<YumaColorScheme> {
 @Composable
 fun YumaTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    liquidGlassConfig: LiquidGlassConfig = LiquidGlassConfig(),
     content: @Composable () -> Unit
 ) {
     val colorScheme = MaterialTheme.colorScheme
@@ -63,6 +75,7 @@ fun YumaTheme(
 
     CompositionLocalProvider(
         LocalYumaColors provides yumaColors,
+        LocalLiquidGlassConfig provides liquidGlassConfig,
         content = content
     )
 }

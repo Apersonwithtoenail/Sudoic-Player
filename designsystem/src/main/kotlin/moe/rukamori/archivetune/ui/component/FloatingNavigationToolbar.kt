@@ -41,7 +41,9 @@ import moe.rukamori.archivetune.constants.NavigationBarOverflowPaddingHorizontal
 import moe.rukamori.archivetune.constants.NavigationBarVisibilityDurationMs
 import moe.rukamori.archivetune.ui.screens.Screens
 import moe.rukamori.archivetune.ui.settings.SettingsDimensions
+import moe.rukamori.archivetune.ui.theme.LocalLiquidGlassConfig
 import moe.rukamori.archivetune.ui.theme.glassStroke
+import moe.rukamori.archivetune.ui.theme.liquidGlassOverlay
 
 internal object NavBarColors {
     @Composable
@@ -78,9 +80,17 @@ fun FloatingNavigationToolbar(
 ) {
     val hasOverflow = false
     val containerColor = NavBarColors.container(pureBlack)
+    val liquidGlass = LocalLiquidGlassConfig.current
 
-    val fixedTintAlpha = if (pureBlack) SettingsDimensions.HazePureBlackTintAlpha else SettingsDimensions.HazeDefaultTintAlpha
-    val hazeStyle = remember(containerColor, blurRadius, pureBlack, blurEnabled) {
+    val baseTintAlpha = if (pureBlack) SettingsDimensions.HazePureBlackTintAlpha else SettingsDimensions.HazeDefaultTintAlpha
+    val fixedTintAlpha =
+        if (liquidGlass.enabled) {
+            val k = liquidGlass.clampedIntensity
+            (baseTintAlpha * (0.92f - (0.24f * k))).coerceIn(0.28f, baseTintAlpha)
+        } else {
+            baseTintAlpha
+        }
+    val hazeStyle = remember(containerColor, blurRadius, pureBlack, blurEnabled, fixedTintAlpha) {
         val tintEffect = HazeColorEffect.tint(containerColor.copy(alpha = fixedTintAlpha))
         HazeBlurStyle {
             blurEnabled(blurEnabled)
@@ -150,11 +160,23 @@ fun FloatingNavigationToolbar(
                         performanceMode = HazePerformanceMode.Fixed(SettingsDimensions.HazeQualityFraction),
                     )
                 } else {
-                    Modifier.background(containerColor)
+                    Modifier.background(
+                        if (liquidGlass.enabled) {
+                            containerColor.copy(alpha = (0.86f - 0.14f * liquidGlass.clampedIntensity).coerceIn(0.66f, 0.90f))
+                        } else {
+                            containerColor
+                        },
+                    )
                 },
             )
             .then(
-                if (showBorder) {
+                if (liquidGlass.enabled) {
+                    Modifier.liquidGlassOverlay(
+                        shape = capsuleShape,
+                        strokeWidth = 1.1.dp,
+                        tintColor = if (pureBlack) Color.White else MaterialTheme.colorScheme.primary,
+                    )
+                } else if (showBorder) {
                     Modifier.glassStroke(
                         shape = capsuleShape,
                         strokeWidth = SettingsDimensions.GlassBorderThickness,

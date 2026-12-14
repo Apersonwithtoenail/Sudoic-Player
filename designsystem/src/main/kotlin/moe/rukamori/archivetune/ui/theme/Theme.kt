@@ -75,6 +75,7 @@ fun ArchiveTuneTheme(
     disableAnimations: Boolean = false,
     fontPreference: AppFontPreference = AppFontPreference.DEFAULT,
     customFontUri: String = "",
+    liquidGlassConfig: LiquidGlassConfig = LiquidGlassConfig(),
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -196,6 +197,7 @@ fun ArchiveTuneTheme(
         ) {
             YumaTheme(
                 darkTheme = darkTheme,
+                liquidGlassConfig = liquidGlassConfig,
                 content = content
             )
         }

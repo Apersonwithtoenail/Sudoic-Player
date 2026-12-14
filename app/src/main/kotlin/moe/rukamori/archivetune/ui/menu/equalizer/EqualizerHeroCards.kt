@@ -33,12 +33,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.ui.theme.LocalLiquidGlassConfig
+import moe.rukamori.archivetune.ui.theme.liquidGlass
+import moe.rukamori.archivetune.ui.theme.liquidGlassBorder
 
 @Composable
 internal fun EqActivateRow(
@@ -51,10 +55,26 @@ internal fun EqActivateRow(
         label = "eqActivateContainer",
     )
 
+    val liquidGlass = LocalLiquidGlassConfig.current
+    val rowShape = RoundedCornerShape(28.dp)
     Surface(
-        color = containerColor,
-        shape = RoundedCornerShape(28.dp),
-        modifier = Modifier.fillMaxWidth(),
+        color = if (liquidGlass.enabled) Color.Transparent else containerColor,
+        shape = rowShape,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .then(
+                    if (liquidGlass.enabled) {
+                        Modifier.liquidGlass(
+                            shape = rowShape,
+                            containerColor = containerColor.copy(alpha = 0.74f),
+                            strokeWidth = 1.dp,
+                            tintColor = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        Modifier
+                    },
+                ),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -102,11 +122,27 @@ internal fun EqHeroCard(
         label = "eqHeroAccent",
     )
 
+    val liquidGlass = LocalLiquidGlassConfig.current
+    val heroShape = RoundedCornerShape(32.dp)
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(32.dp),
-        tonalElevation = 4.dp,
-        modifier = Modifier.fillMaxWidth(),
+        color = if (liquidGlass.enabled) MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f) else MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = heroShape,
+        tonalElevation = if (liquidGlass.enabled) 0.dp else 4.dp,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .then(
+                    if (liquidGlass.enabled) {
+                        Modifier.liquidGlassBorder(
+                            shape = heroShape,
+                            strokeWidth = 1.1.dp,
+                            intensity = liquidGlass.clampedIntensity,
+                            tintColor = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
+                        )
+                    } else {
+                        Modifier
+                    },
+                ),
     ) {
         Box(
             modifier =

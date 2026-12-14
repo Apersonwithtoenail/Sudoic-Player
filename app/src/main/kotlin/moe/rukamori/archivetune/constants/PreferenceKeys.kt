@@ -869,6 +869,8 @@ val SudoicDownloadFormatKey = stringPreferencesKey("sudoicDownloadFormat")
 val PreventFakeLosslessExportKey = booleanPreferencesKey("preventFakeLosslessExport")
 val OfflineModeKey = booleanPreferencesKey("sudoicOfflineMode")
 val SmartTasteEnabledKey = booleanPreferencesKey("sudoicSmartTasteEnabled")
+val LiquidGlassEnabledKey = booleanPreferencesKey("sudoicLiquidGlassEnabled")
+val LiquidGlassIntensityKey = floatPreferencesKey("sudoicLiquidGlassIntensity")
 val DownloadOnWifiOnlyKey = booleanPreferencesKey("downloadOnWifiOnly")
 
 val AutoBackupEnabledKey = booleanPreferencesKey("autoBackupEnabled")

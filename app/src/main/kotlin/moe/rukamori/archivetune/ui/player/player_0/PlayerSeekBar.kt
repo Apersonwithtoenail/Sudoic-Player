@@ -38,6 +38,8 @@ import moe.rukamori.archivetune.ui.menu.EqualizerDialog
 import moe.rukamori.archivetune.ui.player.player_0.buttons.SleepTimerTopBadge
 import moe.rukamori.archivetune.ui.state.PlayerUiState
 import moe.rukamori.archivetune.ui.theme.LocalArchiveTuneFontFamily
+import moe.rukamori.archivetune.ui.theme.LocalLiquidGlassConfig
+import moe.rukamori.archivetune.ui.theme.liquidGlass
 import moe.rukamori.archivetune.utils.TimeUtils
 import moe.rukamori.archivetune.utils.rememberPreference
 import kotlinx.coroutines.flow.StateFlow
@@ -296,6 +298,7 @@ fun PlayerSeekBar(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                    val liquidGlass = LocalLiquidGlassConfig.current
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -311,7 +314,18 @@ fun PlayerSeekBar(
                                 fontFamily = LocalArchiveTuneFontFamily.current,
                                 fontSize = 10.sp,
                                 modifier = Modifier
-                                    .background(Color(0x1AFFFFFF), CircleShape)
+                                    .then(
+                                        if (liquidGlass.enabled) {
+                                            Modifier.liquidGlass(
+                                                shape = CircleShape,
+                                                containerColor = Color(0x1EFFFFFF),
+                                                tintColor = Color.White,
+                                                strokeWidth = 0.8.dp,
+                                            )
+                                        } else {
+                                            Modifier.background(Color(0x1AFFFFFF), CircleShape)
+                                        },
+                                    )
                                     .padding(horizontal = 8.dp, vertical = 2.dp)
                             )
                         }
@@ -335,10 +349,22 @@ fun PlayerSeekBar(
                             fontFamily = LocalArchiveTuneFontFamily.current,
                             fontSize = 10.sp,
                             modifier = Modifier
-                                .clip(CircleShape)
-                                .background(
-                                    if (hasActiveDsp) animatedAccentColor.copy(alpha = 0.32f) else Color(0x1AFFFFFF),
-                                    CircleShape,
+                                .then(
+                                    if (liquidGlass.enabled) {
+                                        Modifier.liquidGlass(
+                                            shape = CircleShape,
+                                            containerColor = if (hasActiveDsp) animatedAccentColor.copy(alpha = 0.34f) else Color(0x1EFFFFFF),
+                                            tintColor = if (hasActiveDsp) animatedAccentColor else Color.White,
+                                            strokeWidth = 0.85.dp,
+                                        )
+                                    } else {
+                                        Modifier
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (hasActiveDsp) animatedAccentColor.copy(alpha = 0.32f) else Color(0x1AFFFFFF),
+                                                CircleShape,
+                                            )
+                                    },
                                 )
                                 .clickable(enabled = enabled) { showQuickEqDialog = true }
                                 .padding(horizontal = 8.dp, vertical = 2.dp)

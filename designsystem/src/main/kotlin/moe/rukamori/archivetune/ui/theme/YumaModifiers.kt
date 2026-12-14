@@ -20,13 +20,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.material3.MaterialTheme
 import moe.rukamori.archivetune.ui.haptics.LocalYumaHaptics
 import moe.rukamori.archivetune.ui.settings.SettingsAnimations
 import moe.rukamori.archivetune.ui.settings.SettingsDimensions
@@ -112,11 +115,116 @@ fun Modifier.glassBorder(
     bottomColor = Color.Black
 )
 
+fun Modifier.liquidGlassBorder(
+    shape: Shape,
+    strokeWidth: Dp = 1.dp,
+    intensity: Float = 0.75f,
+    tintColor: Color = Color.White,
+): Modifier {
+    val k = intensity.coerceIn(0.25f, 1f)
+    return this.border(
+        width = strokeWidth,
+        brush = Brush.linearGradient(
+            colorStops = arrayOf(
+                0.0f to Color.White.copy(alpha = (0.44f * k).coerceIn(0f, 0.55f)),
+                0.35f to tintColor.copy(alpha = (0.20f * k).coerceIn(0f, 0.30f)),
+                0.70f to Color.White.copy(alpha = (0.06f * k).coerceIn(0f, 0.14f)),
+                1.0f to Color.White.copy(alpha = (0.24f * k).coerceIn(0f, 0.34f)),
+            ),
+            start = Offset.Zero,
+            end = Offset.Infinite,
+        ),
+        shape = shape,
+    )
+}
+
+@Composable
+fun Modifier.liquidGlassOverlay(
+    shape: Shape = RoundedCornerShape(SettingsDimensions.GlassCornerRadius),
+    strokeWidth: Dp = 1.dp,
+    tintColor: Color = MaterialTheme.colorScheme.primary,
+    intensityOverride: Float? = null,
+): Modifier {
+    val config = LocalLiquidGlassConfig.current
+    if (!config.enabled && intensityOverride == null) return this
+    val k = (intensityOverride ?: config.clampedIntensity).coerceIn(0.25f, 1f)
+    val sheenBrush = remember(k, tintColor) {
+        Brush.verticalGradient(
+            colorStops = arrayOf(
+                0.0f to Color.White.copy(alpha = 0.18f * k),
+                0.28f to Color.White.copy(alpha = 0.05f * k),
+                0.58f to Color.Transparent,
+                1.0f to tintColor.copy(alpha = 0.09f * k),
+            ),
+        )
+    }
+    return this
+        .background(sheenBrush, shape)
+        .liquidGlassBorder(
+            shape = shape,
+            strokeWidth = strokeWidth,
+            intensity = k,
+            tintColor = tintColor,
+        )
+}
+
+@Composable
+fun Modifier.liquidGlass(
+    shape: Shape = RoundedCornerShape(SettingsDimensions.GlassCornerRadius),
+    containerColor: Color = LocalYumaColors.current.glassBackground,
+    tintColor: Color = MaterialTheme.colorScheme.primary,
+    strokeWidth: Dp = 1.dp,
+    intensityOverride: Float? = null,
+): Modifier {
+    val config = LocalLiquidGlassConfig.current
+    if (!config.enabled && intensityOverride == null) {
+        return this
+            .clip(shape)
+            .background(containerColor, shape)
+    }
+    return this
+        .clip(shape)
+        .background(containerColor, shape)
+        .liquidGlassOverlay(
+            shape = shape,
+            strokeWidth = strokeWidth,
+            tintColor = tintColor,
+            intensityOverride = intensityOverride,
+        )
+}
+
 @Composable
 fun Modifier.pseudoGlass(
     shape: Shape = RoundedCornerShape(SettingsDimensions.GlassCornerRadius),
     pseudoBlur: PseudoBlur = PseudoBlur.default(),
 ): Modifier {
+    val liquidConfig = LocalLiquidGlassConfig.current
+    if (liquidConfig.enabled) {
+        val k = liquidConfig.clampedIntensity
+        val primaryTint = MaterialTheme.colorScheme.primary
+        val sheenBrush = remember(k, primaryTint) {
+            Brush.verticalGradient(
+                colorStops = arrayOf(
+                    0.0f to Color.White.copy(alpha = 0.14f * k),
+                    0.32f to Color.White.copy(alpha = 0.03f * k),
+                    0.65f to Color.Transparent,
+                    1.0f to primaryTint.copy(alpha = 0.06f * k),
+                ),
+            )
+        }
+        val effectiveStroke = if (pseudoBlur.strokeWidth > 0.dp) pseudoBlur.strokeWidth else 0.9.dp
+        return this
+            .clip(shape)
+            .background(pseudoBlur.backgroundColor, shape)
+            .background(sheenBrush, shape)
+            .liquidGlassBorder(
+                shape = shape,
+                strokeWidth = effectiveStroke,
+                intensity = k * 0.85f,
+                tintColor = primaryTint,
+            )
+    }
+
     val specularBrush = remember {
         Brush.verticalGradient(
             0.0f to Color.White.copy(alpha = 0.06f),

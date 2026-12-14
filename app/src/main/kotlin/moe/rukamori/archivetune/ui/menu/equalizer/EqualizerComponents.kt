@@ -32,11 +32,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.ui.theme.LocalLiquidGlassConfig
+import moe.rukamori.archivetune.ui.theme.liquidGlass
 import kotlin.math.abs
 
 @Composable
@@ -46,10 +49,27 @@ internal fun EqSection(
     trailing: @Composable (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val liquidGlass = LocalLiquidGlassConfig.current
+    val shape = RoundedCornerShape(28.dp)
+    val baseColor = MaterialTheme.colorScheme.surfaceContainer
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(28.dp),
-        modifier = Modifier.fillMaxWidth().animateContentSize(),
+        color = if (liquidGlass.enabled) Color.Transparent else baseColor,
+        shape = shape,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .animateContentSize()
+                .then(
+                    if (liquidGlass.enabled) {
+                        Modifier.liquidGlass(
+                            shape = shape,
+                            containerColor = baseColor.copy(alpha = 0.70f),
+                            strokeWidth = 1.dp,
+                        )
+                    } else {
+                        Modifier
+                    },
+                ),
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 18.dp)) {
             Row(
@@ -104,10 +124,26 @@ internal fun EqBandSliderRow(
         label = "eqBandContainer",
     )
 
+    val liquidGlass = LocalLiquidGlassConfig.current
+    val bandShape = RoundedCornerShape(22.dp)
     Surface(
-        color = containerColor,
-        shape = RoundedCornerShape(22.dp),
-        modifier = Modifier.fillMaxWidth(),
+        color = if (liquidGlass.enabled) Color.Transparent else containerColor,
+        shape = bandShape,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .then(
+                    if (liquidGlass.enabled) {
+                        Modifier.liquidGlass(
+                            shape = bandShape,
+                            containerColor = containerColor.copy(alpha = 0.72f),
+                            strokeWidth = 0.85.dp,
+                            tintColor = accentColor,
+                        )
+                    } else {
+                        Modifier
+                    },
+                ),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
