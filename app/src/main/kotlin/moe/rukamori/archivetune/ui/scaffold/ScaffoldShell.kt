@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -193,29 +194,30 @@ fun ScaffoldShell(
                                 },
                             ),
                     ) {
-                        ScaffoldChrome(
-                            appState = appState,
-                            navController = navController,
-                            scaffoldHazeState = scaffoldHazeState,
-                            pureBlack = pureBlack,
-                            splashDone = splashDone,
-                            disableAnimations = disableAnimations,
-                        ) {
-                            CompositionLocalProvider(LocalScaffoldHazeState provides scaffoldHazeState.effectiveHazeState) {
-                                ScaffoldBody(
-                                    navController = navController,
-                                    appState = appState,
-                                    scaffoldHazeState = scaffoldHazeState,
-                                    updateChannel = updateChannel,
-                                    playerExpansionFraction = playerExpansionFraction,
-                                )
-                            }
+                        CompositionLocalProvider(LocalScaffoldHazeState provides scaffoldHazeState.effectiveHazeState) {
+                            ScaffoldBody(
+                                navController = navController,
+                                appState = appState,
+                                scaffoldHazeState = scaffoldHazeState,
+                                updateChannel = updateChannel,
+                                playerExpansionFraction = playerExpansionFraction,
+                            )
                         }
                     }
 
                     CompositionLocalProvider(
                         LocalAppBackdrop provides if (useRefractiveBackdrop) appBackdrop else null,
                     ) {
+                        ScaffoldTopBarChrome(
+                            appState = appState,
+                            navController = navController,
+                            scaffoldHazeState = scaffoldHazeState,
+                            pureBlack = pureBlack,
+                            splashDone = splashDone,
+                            disableAnimations = disableAnimations,
+                            modifier = Modifier.align(Alignment.TopCenter),
+                        )
+
                         PlayerOverlayHost(
                             modifier = Modifier.fillMaxSize(),
                             navController = navController,

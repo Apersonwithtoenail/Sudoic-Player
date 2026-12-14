@@ -162,12 +162,12 @@ fun FloatingNavigationToolbar(
                         shape = capsuleShape,
                         tint =
                             if (pureBlack) {
-                                Color.Black.copy(alpha = appGlass.tintAlpha(min = 0.52f, max = 0.92f))
+                                Color.Black.copy(alpha = appGlass.tintAlpha(min = 0.42f, max = 0.88f))
                             } else {
-                                appGlass.tint(elevation = 6.dp, min = 0.44f, max = 0.90f)
+                                appGlass.tint(elevation = 6.dp, min = 0.34f, max = 0.86f)
                             },
-                        refractionHeight = 14.dp,
-                        refractionAmount = 28.dp,
+                        refractionHeight = 16.dp,
+                        refractionAmount = 32.dp,
                         chromaticAberration = true,
                     )
                 } else if (hazeState != null && blurNavBar && blurEnabled) {

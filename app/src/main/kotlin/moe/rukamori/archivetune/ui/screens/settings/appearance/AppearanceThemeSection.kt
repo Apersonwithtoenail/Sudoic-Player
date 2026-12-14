@@ -26,11 +26,15 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.AppFontPreference
+import moe.rukamori.archivetune.constants.LivingBlurColoursKey
+import moe.rukamori.archivetune.constants.LivingBlurEnabledKey
 import moe.rukamori.archivetune.constants.SplashShapePreference
 import moe.rukamori.archivetune.ui.component.EnumListPreference
 import moe.rukamori.archivetune.ui.component.PreferenceEntry
 import moe.rukamori.archivetune.ui.component.PreferenceGroup
 import moe.rukamori.archivetune.ui.component.SwitchPreference
+import moe.rukamori.archivetune.ui.player.player_0.living.LivingColours
+import moe.rukamori.archivetune.utils.rememberPreference
 
 @Composable
 fun AppearanceThemeSection(
@@ -97,6 +101,19 @@ fun AppearanceThemeSection(
     onPickCustomFont: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val (livingBlurEnabled, onLivingBlurEnabledChange) =
+        rememberPreference(
+            LivingBlurEnabledKey,
+            defaultValue = true,
+        )
+    val (livingBlurColoursName, onLivingBlurColoursNameChange) =
+        rememberPreference(
+            LivingBlurColoursKey,
+            defaultValue = LivingColours.COVER.name,
+        )
+    val livingBlurColours =
+        runCatching { LivingColours.valueOf(livingBlurColoursName) }.getOrDefault(LivingColours.COVER)
+
     PreferenceGroup(
         title = stringResource(R.string.theme),
         modifier = modifier,
@@ -187,6 +204,32 @@ fun AppearanceThemeSection(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+        }
+
+        item {
+            SwitchPreference(
+                title = { Text("Living Blur Background") },
+                description = "InterTune breathing album-art color field that pulses with live bass & vocals",
+                icon = { Icon(painterResource(R.drawable.motion_photos_on), null, modifier = Modifier.size(24.dp)) },
+                checked = livingBlurEnabled,
+                onCheckedChange = onLivingBlurEnabledChange,
+            )
+        }
+
+        item(visible = livingBlurEnabled) {
+            EnumListPreference(
+                title = { Text("Living Blur Style") },
+                description = "How Living Blur colors are sampled from album art",
+                icon = { Icon(painterResource(R.drawable.ic_palette), null, modifier = Modifier.size(24.dp)) },
+                selectedValue = livingBlurColours,
+                onValueSelected = { onLivingBlurColoursNameChange(it.name) },
+                valueText = {
+                    when (it) {
+                        LivingColours.COVER -> "Cover Patches (Full artwork mesh)"
+                        LivingColours.MAIN -> "Main Color Ribbons (Flowing waves)"
+                    }
+                },
+            )
         }
 
         item {

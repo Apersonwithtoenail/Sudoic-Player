@@ -26,6 +26,10 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.ui.settings.SettingsDimensions
+import moe.rukamori.archivetune.ui.theme.LocalLiquidGlassConfig
+import moe.rukamori.archivetune.ui.theme.interTuneLiquidGlass
+import moe.rukamori.archivetune.ui.theme.liquidGlass
+import moe.rukamori.archivetune.ui.theme.rememberAppGlassSpec
 import moe.rukamori.archivetune.ui.theme.yumaClickable
 
 @Composable
@@ -35,6 +39,9 @@ internal fun TopBarAccountAnchor(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val appGlass = rememberAppGlassSpec()
+    val liquidGlass = LocalLiquidGlassConfig.current
+
     Box(
         modifier = modifier
             .size(48.dp)
@@ -44,32 +51,59 @@ internal fun TopBarAccountAnchor(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        BadgedBox(
-            badge = {
-                if (hasBadge) {
-                    Badge(
-                        modifier = Modifier.offset(x = (-2).dp, y = 2.dp),
-                    )
-                }
-            },
-        ) {
-            AsyncImage(
-                model = avatarUrl,
-                placeholder = painterResource(R.drawable.person),
-                error = painterResource(R.drawable.person),
-                fallback = painterResource(R.drawable.person),
-                contentDescription = stringResource(R.string.account),
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .border(
-                        width = SettingsDimensions.GlassBorderThickness,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f),
-                        shape = CircleShape,
+        Box(
+            modifier =
+                Modifier
+                    .size(42.dp)
+                    .then(
+                        if (appGlass != null) {
+                            Modifier.interTuneLiquidGlass(
+                                glass = appGlass,
+                                shape = CircleShape,
+                                tint = appGlass.tint(elevation = 6.dp, min = 0.38f, max = 0.86f),
+                                refractionHeight = 9.dp,
+                                refractionAmount = 18.dp,
+                                chromaticAberration = true,
+                            )
+                        } else if (liquidGlass.enabled) {
+                            Modifier.liquidGlass(
+                                shape = CircleShape,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.64f),
+                                strokeWidth = 0.9.dp,
+                            )
+                        } else {
+                            Modifier
+                        },
                     ),
-            )
+            contentAlignment = Alignment.Center,
+        ) {
+            BadgedBox(
+                badge = {
+                    if (hasBadge) {
+                        Badge(
+                            modifier = Modifier.offset(x = (-2).dp, y = 2.dp),
+                        )
+                    }
+                },
+            ) {
+                AsyncImage(
+                    model = avatarUrl,
+                    placeholder = painterResource(R.drawable.person),
+                    error = painterResource(R.drawable.person),
+                    fallback = painterResource(R.drawable.person),
+                    contentDescription = stringResource(R.string.account),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .border(
+                            width = SettingsDimensions.GlassBorderThickness,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f),
+                            shape = CircleShape,
+                        ),
+                )
+            }
         }
     }
 }

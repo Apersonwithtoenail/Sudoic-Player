@@ -34,6 +34,10 @@ import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.ui.haptics.rememberYumaHaptics
 import moe.rukamori.archivetune.ui.state.PlayerUiState
 import moe.rukamori.archivetune.ui.theme.LocalArchiveTuneFontFamily
+import moe.rukamori.archivetune.ui.theme.LocalLiquidGlassConfig
+import moe.rukamori.archivetune.ui.theme.interTuneLiquidGlass
+import moe.rukamori.archivetune.ui.theme.liquidGlass
+import moe.rukamori.archivetune.ui.theme.rememberPlayerGlassSpec
 
 @Composable
 fun PlayerToolbar(
@@ -48,6 +52,8 @@ fun PlayerToolbar(
     colorScheme: ColorScheme = MaterialTheme.colorScheme
 ) {
     val haptics = rememberYumaHaptics()
+    val liquidGlass = LocalLiquidGlassConfig.current
+    val playerGlass = rememberPlayerGlassSpec()
 
     val isImmersiveOrBlur = (state.isImmersiveEnabled || state.isBlurBackgroundEnabled) && !state.isLyricsVisible
     val buttonBackground = if (isImmersiveOrBlur) Color.Black.copy(alpha = 0.2f) else Color.Transparent
@@ -76,37 +82,87 @@ fun PlayerToolbar(
     ) {
         if (!state.isImmersiveEnabled) {
             val subtitle = state.queueTitle?.takeIf { it.isNotBlank() } ?: state.album?.takeIf { it.isNotBlank() }
-            Column(
+            val pillGlassModifier =
+                if (playerGlass != null) {
+                    Modifier.interTuneLiquidGlass(
+                        glass = playerGlass,
+                        shape = CircleShape,
+                        tint = Color.Black.copy(alpha = 0.16f),
+                        refractionHeight = 9.dp,
+                        refractionAmount = 18.dp,
+                        chromaticAberration = true,
+                    )
+                } else if (liquidGlass.enabled) {
+                    Modifier.liquidGlass(
+                        shape = CircleShape,
+                        containerColor = Color.Black.copy(alpha = 0.22f),
+                        tintColor = Color.White,
+                        strokeWidth = 0.85.dp,
+                    )
+                } else {
+                    Modifier
+                }
+
+            val circleButtonGlassModifier =
+                if (playerGlass != null) {
+                    Modifier.interTuneLiquidGlass(
+                        glass = playerGlass,
+                        shape = CircleShape,
+                        tint = Color.Black.copy(alpha = 0.18f),
+                        refractionHeight = 9.dp,
+                        refractionAmount = 18.dp,
+                        chromaticAberration = true,
+                    )
+                } else if (liquidGlass.enabled) {
+                    Modifier.liquidGlass(
+                        shape = CircleShape,
+                        containerColor = Color.Black.copy(alpha = 0.24f),
+                        tintColor = Color.White,
+                        strokeWidth = 0.85.dp,
+                    )
+                } else {
+                    Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(buttonBackground)
+                        .border(1.dp, buttonBorderColor, RoundedCornerShape(50))
+                }
+
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
                     .align(Alignment.Center)
-                    .padding(horizontal = 48.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+                    .padding(horizontal = 52.dp)
+                    .then(pillGlassModifier)
+                    .padding(horizontal = 16.dp, vertical = 5.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = stringResource(R.string.now_playing),
-                    color = Color.White,
-                    fontSize = if (subtitle != null) 12.sp else 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = LocalArchiveTuneFontFamily.current,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.graphicsLayer { alpha = 0.6f }
-                )
-                if (subtitle != null) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
                     Text(
-                        text = subtitle,
+                        text = stringResource(R.string.now_playing),
                         color = Color.White,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
+                        fontSize = if (subtitle != null) 11.sp else 13.sp,
+                        fontWeight = FontWeight.Bold,
                         fontFamily = LocalArchiveTuneFontFamily.current,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.graphicsLayer { alpha = 0.9f }
+                        modifier = Modifier.graphicsLayer { alpha = 0.65f }
                     )
+                    if (subtitle != null) {
+                        Text(
+                            text = subtitle,
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            fontFamily = LocalArchiveTuneFontFamily.current,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.graphicsLayer { alpha = 0.92f }
+                        )
+                    }
                 }
             }
 
@@ -132,9 +188,7 @@ fun PlayerToolbar(
                             scaleY = if (enabled) moreScale else 1f
                         }
                         .size(40.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(buttonBackground)
-                        .border(1.dp, buttonBorderColor, RoundedCornerShape(50))
+                        .then(circleButtonGlassModifier)
                         .then(
                             if (enabled) {
                                 Modifier.clickable(
@@ -177,9 +231,7 @@ fun PlayerToolbar(
                         scaleY = if (enabled) collapseScale else 1f
                     }
                     .size(40.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(buttonBackground)
-                    .border(1.dp, buttonBorderColor, RoundedCornerShape(50))
+                    .then(circleButtonGlassModifier)
                     .then(
                         if (enabled) {
                             Modifier.clickable(
@@ -228,6 +280,7 @@ fun SleepTimerTopBadge(
     )
 
     val badgeColor = Color(state.vibrantColor)
+    val playerGlass = rememberPlayerGlassSpec()
 
     Box(
         modifier = modifier
@@ -249,9 +302,23 @@ fun SleepTimerTopBadge(
                     scaleX = scale
                     scaleY = scale
                 }
-                .clip(CircleShape)
-                .background(badgeColor.copy(alpha = 0.15f))
-                .border(1.dp, badgeColor.copy(alpha = 0.3f), CircleShape)
+                .then(
+                    if (playerGlass != null) {
+                        Modifier.interTuneLiquidGlass(
+                            glass = playerGlass,
+                            shape = CircleShape,
+                            tint = badgeColor.copy(alpha = 0.24f),
+                            refractionHeight = 7.dp,
+                            refractionAmount = 14.dp,
+                            chromaticAberration = false,
+                        )
+                    } else {
+                        Modifier
+                            .clip(CircleShape)
+                            .background(badgeColor.copy(alpha = 0.15f))
+                            .border(1.dp, badgeColor.copy(alpha = 0.3f), CircleShape)
+                    },
+                )
                 .padding(horizontal = 8.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

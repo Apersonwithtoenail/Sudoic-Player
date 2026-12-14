@@ -11,6 +11,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -42,8 +43,13 @@ import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
+import moe.rukamori.archivetune.constants.LivingBlurColoursKey
+import moe.rukamori.archivetune.constants.LivingBlurEnabledKey
+import moe.rukamori.archivetune.ui.player.player_0.living.LivingBackground
+import moe.rukamori.archivetune.ui.player.player_0.living.LivingColours
 import moe.rukamori.archivetune.ui.settings.SettingsDimensions
 import moe.rukamori.archivetune.ui.state.PlayerUiState
+import moe.rukamori.archivetune.utils.rememberPreference
 
 @OptIn(ExperimentalHazeApi::class)
 @Composable
@@ -64,8 +70,14 @@ fun PlayerBackgroundLayers(
     val currentLyricsProvider by rememberUpdatedState(lyricsFractionProvider)
     val currentQueueProvider by rememberUpdatedState(queueFractionProvider)
 
+    val (livingBlurEnabled) = rememberPreference(LivingBlurEnabledKey, defaultValue = true)
+    val (livingBlurColoursName) = rememberPreference(LivingBlurColoursKey, defaultValue = LivingColours.COVER.name)
+    val livingColours = remember(livingBlurColoursName) {
+        runCatching { LivingColours.valueOf(livingBlurColoursName) }.getOrDefault(LivingColours.COVER)
+    }
+
     val blurOverlayAlpha by animateFloatAsState(
-        targetValue = if (state.isBlurBackgroundEnabled) 1f else 0f,
+        targetValue = if (state.isBlurBackgroundEnabled || livingBlurEnabled) 1f else 0f,
         animationSpec = tween(500),
         label = "BlurOverlayTransition"
     )
@@ -161,7 +173,27 @@ fun PlayerBackgroundLayers(
         )
 
 
-        if (needsBlur && painters.currentBlurPainter != null) {
+        if (livingBlurEnabled && targetUrl != null) {
+            val isQueueCovering by remember {
+                derivedStateOf { currentQueueProvider() >= 0.92f }
+            }
+            LivingBackground(
+                cover = targetUrl,
+                playing = state.isPlaying,
+                onScreen = isLayerOnScreen,
+                covered = isQueueCovering,
+                strength = 0.60f,
+                smoothing = 0.50f,
+                colours = livingColours,
+                alpha = 1f,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.24f)),
+            )
+        } else if (needsBlur && painters.currentBlurPainter != null) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()

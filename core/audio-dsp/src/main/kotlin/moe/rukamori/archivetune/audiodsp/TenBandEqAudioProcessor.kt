@@ -296,6 +296,16 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
 
         refreshCoefficientsIfNeeded()
 
+        val isFloat = encoding == C.ENCODING_PCM_FLOAT
+        if (AudioLevelMeter.isWatched) {
+            AudioLevelMeter.analyzePcm(
+                buffer = inputBuffer,
+                channelCount = channelCount,
+                sampleRate = sampleRate,
+                isFloat = isFloat,
+            )
+        }
+
         if (!processingActive) {
             val output = replaceOutputBuffer(inputBuffer.remaining())
             output.order(ByteOrder.nativeOrder())
@@ -304,7 +314,6 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
             return
         }
 
-        val isFloat = encoding == C.ENCODING_PCM_FLOAT
         val bytesPerSample = if (isFloat) 4 else 2
         val frameSizeBytes = bytesPerSample * channelCount
         val frames = inputBuffer.remaining() / frameSizeBytes

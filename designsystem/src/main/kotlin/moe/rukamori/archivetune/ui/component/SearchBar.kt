@@ -94,7 +94,11 @@ import dev.chrisbanes.haze.blur.hazeBlur
 import moe.rukamori.archivetune.constants.AppBarHeight
 import moe.rukamori.archivetune.designsystem.R
 import moe.rukamori.archivetune.ui.settings.SettingsDimensions
+import moe.rukamori.archivetune.ui.theme.LocalLiquidGlassConfig
 import moe.rukamori.archivetune.ui.theme.glassStroke
+import moe.rukamori.archivetune.ui.theme.interTuneLiquidGlass
+import moe.rukamori.archivetune.ui.theme.liquidGlassOverlay
+import moe.rukamori.archivetune.ui.theme.rememberAppGlassSpec
 import kotlin.math.max
 
 @OptIn(ExperimentalHazeApi::class)
@@ -219,12 +223,15 @@ fun TopSearch(
         }
 
         val borderFade = (1f - animationProgress).coerceIn(0f, 1f)
+        val appGlass = rememberAppGlassSpec()
+        val liquidGlass = LocalLiquidGlassConfig.current
+        val useRefractiveSearchPill = appGlass != null && animationProgress < 0.35f
 
         Surface(
             shape = animatedShape,
             color = Color.Transparent,
             contentColor = contentColorFor(containerColor),
-            tonalElevation = if (hazeState != null) 0.dp else tonalElevation,
+            tonalElevation = if (hazeState != null || useRefractiveSearchPill) 0.dp else tonalElevation,
             modifier =
                 Modifier
                     .padding(
@@ -235,7 +242,21 @@ fun TopSearch(
                     .size(width = width, height = height)
                     .clip(animatedShape)
                     .then(
-                        if (hazeState != null) {
+                        if (useRefractiveSearchPill && appGlass != null) {
+                            Modifier.interTuneLiquidGlass(
+                                glass = appGlass,
+                                shape = animatedShape,
+                                tint =
+                                    if (pureBlack) {
+                                        Color.Black.copy(alpha = appGlass.tintAlpha(min = 0.48f, max = 0.90f))
+                                    } else {
+                                        appGlass.tint(elevation = 6.dp, min = 0.42f, max = 0.88f)
+                                    },
+                                refractionHeight = 14.dp,
+                                refractionAmount = 28.dp,
+                                chromaticAberration = true,
+                            )
+                        } else if (hazeState != null) {
                             Modifier.hazeBlur(
                                 input = HazeInput.Sources(hazeState),
                                 style = hazeStyle,
@@ -246,7 +267,14 @@ fun TopSearch(
                         },
                     )
                     .then(
-                        if (showBorder && hazeState != null && borderFade > 0f) {
+                        if (useRefractiveSearchPill) {
+                            Modifier
+                        } else if (liquidGlass.enabled && borderFade > 0.2f) {
+                            Modifier.liquidGlassOverlay(
+                                shape = animatedShape,
+                                strokeWidth = 1.dp,
+                            )
+                        } else if (showBorder && hazeState != null && borderFade > 0f) {
                             Modifier.glassStroke(
                                 shape = animatedShape,
                                 strokeWidth = SettingsDimensions.GlassBorderThickness,

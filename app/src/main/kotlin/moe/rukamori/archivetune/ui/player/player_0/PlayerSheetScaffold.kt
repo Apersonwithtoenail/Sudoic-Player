@@ -100,9 +100,9 @@ internal fun PlayerSheetScaffold(
                         Modifier.interTuneLiquidGlass(
                             glass = appGlass,
                             shape = miniGlassShape,
-                            tint = appGlass.tint(elevation = 6.dp, min = 0.58f, max = 0.95f),
-                            refractionHeight = 12.dp,
-                            refractionAmount = 24.dp,
+                            tint = appGlass.tint(elevation = 6.dp, min = 0.44f, max = 0.90f),
+                            refractionHeight = 14.dp,
+                            refractionAmount = 28.dp,
                             chromaticAberration = true,
                         )
                     } else {

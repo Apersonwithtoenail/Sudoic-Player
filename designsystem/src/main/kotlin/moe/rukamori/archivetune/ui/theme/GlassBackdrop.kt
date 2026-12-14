@@ -151,4 +151,10 @@ fun Modifier.interTuneLiquidGlass(
             },
         )
         .background(tint, safeShape)
+        .liquidGlassBorder(
+            shape = safeShape,
+            strokeWidth = 0.8.dp,
+            intensity = (0.45f + 0.55f * glass.refraction).coerceIn(0.35f, 1f),
+            tintColor = Color.White,
+        )
 }

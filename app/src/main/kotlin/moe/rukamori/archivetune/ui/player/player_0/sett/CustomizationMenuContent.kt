@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.LiquidGlassEnabledKey
+import moe.rukamori.archivetune.constants.LivingBlurEnabledKey
 import moe.rukamori.archivetune.ui.player.player_0.buttons.PlayerAction
 import moe.rukamori.archivetune.ui.theme.LocalArchiveTuneFontFamily
 import moe.rukamori.archivetune.ui.settings.SettingsDimensions
@@ -29,7 +30,12 @@ fun CustomizationMenuContent(
             LiquidGlassEnabledKey,
             defaultValue = true,
         )
-    val count = 5
+    val (livingBlurEnabled, onLivingBlurEnabledChange) =
+        rememberPreference(
+            LivingBlurEnabledKey,
+            defaultValue = true,
+        )
+    val count = 6
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
@@ -99,11 +105,23 @@ fun CustomizationMenuContent(
 
         SettingsSwitchRow(
             title = "Liquid Glass UI",
-            subtitle = "Frosted translucent glass dock, player capsules & specular rims",
+            subtitle = "Real GPU refractive glass dock, capsules & buttons (Android 13+)",
             checked = liquidGlassEnabled,
             onCheckedChange = onLiquidGlassEnabledChange,
             vibrantColor = Color(state.vibrantColor),
             index = 4,
+            count = count,
+        )
+
+        Spacer(modifier = Modifier.height(SettingsDimensions.SegmentedItemGap))
+
+        SettingsSwitchRow(
+            title = "Living Blur Background",
+            subtitle = "InterTune breathing album-art color field synced to live bass & mids",
+            checked = livingBlurEnabled,
+            onCheckedChange = onLivingBlurEnabledChange,
+            vibrantColor = Color(state.vibrantColor),
+            index = 5,
             count = count,
         )
 

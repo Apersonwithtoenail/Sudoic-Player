@@ -41,6 +41,10 @@ import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.ui.haptics.rememberYumaHaptics
 import moe.rukamori.archivetune.ui.player.player_0.buttons.PlayerAction
 import moe.rukamori.archivetune.ui.state.PlayerUiState
+import moe.rukamori.archivetune.ui.theme.LocalLiquidGlassConfig
+import moe.rukamori.archivetune.ui.theme.interTuneLiquidGlass
+import moe.rukamori.archivetune.ui.theme.liquidGlass
+import moe.rukamori.archivetune.ui.theme.rememberPlayerGlassSpec
 import moe.rukamori.archivetune.ui.utils.bounceClick
 
 private val ContainerHorizontalPad = 0.dp
@@ -72,6 +76,8 @@ fun PlayerTransportControls(
     enabled: Boolean = true,
 ) {
     val haptics = rememberYumaHaptics()
+    val liquidGlass = LocalLiquidGlassConfig.current
+    val playerGlass = rememberPlayerGlassSpec()
 
     val animatedAccentColor by animateColorAsState(
         targetValue = vibrantColor,
@@ -120,7 +126,27 @@ fun PlayerTransportControls(
                         onAction(PlayerAction.Shuffle)
                     }
                     .size(OuterButtonSize)
-                    .clip(CircleShape),
+                    .then(
+                        if (playerGlass != null) {
+                            Modifier.interTuneLiquidGlass(
+                                glass = playerGlass,
+                                shape = CircleShape,
+                                tint = if (isShuffleActive) animatedAccentColor.copy(alpha = 0.28f) else Color.White.copy(alpha = 0.12f),
+                                refractionHeight = 10.dp,
+                                refractionAmount = 20.dp,
+                                chromaticAberration = true,
+                            )
+                        } else if (liquidGlass.enabled) {
+                            Modifier.liquidGlass(
+                                shape = CircleShape,
+                                containerColor = if (isShuffleActive) animatedAccentColor.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.10f),
+                                tintColor = if (isShuffleActive) animatedAccentColor else Color.White,
+                                strokeWidth = 0.9.dp,
+                            )
+                        } else {
+                            Modifier.clip(CircleShape)
+                        },
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
@@ -137,19 +163,40 @@ fun PlayerTransportControls(
                 modifier = Modifier
                     .weight(1f)
                     .height(CapsuleHeight)
-                    .clip(CircleShape)
-                    .background(animatedAccentColor.copy(alpha = 0.12f))
-                    .border(
-                        BorderStroke(
-                            CapsuleBorderWidth,
-                            Brush.verticalGradient(
-                                listOf(
-                                    animatedAccentColor.copy(alpha = 0.18f),
-                                    animatedAccentColor.copy(alpha = 0.08f),
-                                ),
-                            ),
-                        ),
-                        CircleShape,
+                    .then(
+                        if (playerGlass != null) {
+                            Modifier.interTuneLiquidGlass(
+                                glass = playerGlass,
+                                shape = CircleShape,
+                                tint = animatedAccentColor.copy(alpha = 0.15f),
+                                refractionHeight = 16.dp,
+                                refractionAmount = 32.dp,
+                                chromaticAberration = true,
+                            )
+                        } else if (liquidGlass.enabled) {
+                            Modifier.liquidGlass(
+                                shape = CircleShape,
+                                containerColor = animatedAccentColor.copy(alpha = 0.16f),
+                                tintColor = animatedAccentColor,
+                                strokeWidth = 1.dp,
+                            )
+                        } else {
+                            Modifier
+                                .clip(CircleShape)
+                                .background(animatedAccentColor.copy(alpha = 0.12f))
+                                .border(
+                                    BorderStroke(
+                                        CapsuleBorderWidth,
+                                        Brush.verticalGradient(
+                                            listOf(
+                                                animatedAccentColor.copy(alpha = 0.18f),
+                                                animatedAccentColor.copy(alpha = 0.08f),
+                                            ),
+                                        ),
+                                    ),
+                                    CircleShape,
+                                )
+                        },
                     )
                     .padding(horizontal = CapsulePadHorizontal),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -235,7 +282,27 @@ fun PlayerTransportControls(
                         onAction(PlayerAction.Repeat)
                     }
                     .size(OuterButtonSize)
-                    .clip(CircleShape),
+                    .then(
+                        if (playerGlass != null) {
+                            Modifier.interTuneLiquidGlass(
+                                glass = playerGlass,
+                                shape = CircleShape,
+                                tint = if (isRepeatActive) animatedAccentColor.copy(alpha = 0.28f) else Color.White.copy(alpha = 0.12f),
+                                refractionHeight = 10.dp,
+                                refractionAmount = 20.dp,
+                                chromaticAberration = true,
+                            )
+                        } else if (liquidGlass.enabled) {
+                            Modifier.liquidGlass(
+                                shape = CircleShape,
+                                containerColor = if (isRepeatActive) animatedAccentColor.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.10f),
+                                tintColor = if (isRepeatActive) animatedAccentColor else Color.White,
+                                strokeWidth = 0.9.dp,
+                            )
+                        } else {
+                            Modifier.clip(CircleShape)
+                        },
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Image(

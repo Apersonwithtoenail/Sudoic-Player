@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -60,6 +61,10 @@ import moe.rukamori.archivetune.constants.DisableBlurKey
 import moe.rukamori.archivetune.ui.screens.Screens
 import moe.rukamori.archivetune.ui.settings.SettingsDimensions
 import moe.rukamori.archivetune.ui.state.UpdateState
+import moe.rukamori.archivetune.ui.theme.LocalLiquidGlassConfig
+import moe.rukamori.archivetune.ui.theme.interTuneLiquidGlass
+import moe.rukamori.archivetune.ui.theme.liquidGlass
+import moe.rukamori.archivetune.ui.theme.rememberAppGlassSpec
 import moe.rukamori.archivetune.utils.rememberPreference
 import moe.rukamori.archivetune.ui.screens.news.NewsViewModel
 import kotlin.math.roundToInt
@@ -96,6 +101,9 @@ fun ScaffoldTopAppBar(
     val surfaceColor = MaterialTheme.colorScheme.surface
     val (disableBlur) = rememberPreference(DisableBlurKey, false)
     val animationsDisabled = LocalAnimationsDisabled.current
+    val liquidGlass = LocalLiquidGlassConfig.current
+    val appGlass = rememberAppGlassSpec()
+    val useGlassTopPills = shouldUseFloatingTopBar && (appGlass != null || liquidGlass.enabled)
 
     val isTopBlurActive = shouldUseFloatingTopBar &&
             blurNavBar &&
@@ -123,7 +131,7 @@ fun ScaffoldTopAppBar(
             .onSizeChanged { if (it.height > 0) headerHeightPx = it.height }
             .offset { IntOffset(0, if (isLibraryRoute) 0 else currentScrollBehavior.state.heightOffset.roundToInt()) },
     ) {
-        if (shouldUseFloatingTopBar) {
+        if (shouldUseFloatingTopBar && !useGlassTopPills) {
             val appBarHeightPx = with(LocalDensity.current) { AppBarHeight.toPx() }
             val headerScrollConnection = currentScrollBehavior.nestedScrollConnection as? HeaderScrollConnection
             val progressProvider: () -> Float = {
@@ -157,15 +165,43 @@ fun ScaffoldTopAppBar(
                 (if (useRail) WindowInsetsSides.Right else WindowInsetsSides.Horizontal) + WindowInsetsSides.Top,
             ),
             title = {
+                val titlePillModifier =
+                    if (useGlassTopPills && appGlass != null) {
+                        Modifier
+                            .interTuneLiquidGlass(
+                                glass = appGlass,
+                                shape = CircleShape,
+                                tint =
+                                    if (pureBlack) {
+                                        Color.Black.copy(alpha = appGlass.tintAlpha(min = 0.44f, max = 0.88f))
+                                    } else {
+                                        appGlass.tint(elevation = 6.dp, min = 0.38f, max = 0.86f)
+                                    },
+                                refractionHeight = 10.dp,
+                                refractionAmount = 22.dp,
+                                chromaticAberration = true,
+                            )
+                            .padding(horizontal = 12.dp, vertical = 5.dp)
+                    } else if (useGlassTopPills) {
+                        Modifier
+                            .liquidGlass(
+                                shape = CircleShape,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.64f),
+                                strokeWidth = 0.9.dp,
+                            )
+                            .padding(horizontal = 12.dp, vertical = 5.dp)
+                    } else {
+                        Modifier.fillMaxWidth()
+                    }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = titlePillModifier,
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.about_appbar),
                         contentDescription = null,
                         modifier = Modifier
-                            .size(35.dp)
+                            .size(if (useGlassTopPills) 28.dp else 35.dp)
                             .padding(end = 6.dp),
                     )
 
