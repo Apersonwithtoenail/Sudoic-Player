@@ -23,6 +23,7 @@ import moe.rukamori.archivetune.db.MusicDatabase
 import moe.rukamori.archivetune.db.entities.LyricsEntity
 import moe.rukamori.archivetune.models.MediaMetadata
 import moe.rukamori.archivetune.utils.NetworkConnectivityObserver
+import moe.rukamori.archivetune.utils.OfflineModeState
 import moe.rukamori.archivetune.utils.dataStore
 import moe.rukamori.archivetune.utils.isLowDataModeActive
 import moe.rukamori.archivetune.utils.reportException
@@ -56,6 +57,7 @@ class LyricsPreloadManager
         ) {
             // Cancel any existing preload job
             preloadJob?.cancel()
+            if (OfflineModeState.isOffline) return
 
             // Debounce before preloading so rapid skipping doesn't waste network requests
             preloadJob =

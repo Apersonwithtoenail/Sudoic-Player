@@ -53,6 +53,7 @@ import moe.rukamori.archivetune.home.state.HomeStateComposer
 import moe.rukamori.archivetune.innertube.models.YTItem
 import moe.rukamori.archivetune.innertube.pages.HomePage
 import moe.rukamori.archivetune.models.SimilarRecommendation
+import moe.rukamori.archivetune.utils.OfflineModeState
 import moe.rukamori.archivetune.utils.SavedAccount
 import moe.rukamori.archivetune.utils.SyncUtils
 import moe.rukamori.archivetune.utils.dataStore
@@ -211,6 +212,36 @@ constructor(
         val currentAccountGen = activeAccountGeneration.get()
 
         try {
+            if (OfflineModeState.isOffline) {
+                supervisorScope {
+                    launch {
+                        val favorites = localRecommendations.loadForgottenFavorites()
+                        synchronized(stateLock) {
+                            if (currentAccountGen == activeAccountGeneration.get()) {
+                                forgottenFavorites.value = favorites
+                                updateAllLocalItems()
+                            }
+                        }
+                    }
+                    launch {
+                        val keep = localRecommendations.loadKeepListening()
+                        synchronized(stateLock) {
+                            if (currentAccountGen == activeAccountGeneration.get()) {
+                                keepListening.value = keep
+                                updateAllLocalItems()
+                            }
+                        }
+                    }
+                }
+                synchronized(stateLock) {
+                    if (currentAccountGen == activeAccountGeneration.get()) {
+                        updateAllYtItems()
+                        isInitialLoadComplete.value = true
+                    }
+                }
+                return@executeLoad
+            }
+
             val networkResult =
                 supervisorScope {
                     val homeDeferred =

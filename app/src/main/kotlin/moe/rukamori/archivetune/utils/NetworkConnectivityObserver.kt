@@ -78,8 +78,9 @@ class NetworkConnectivityObserver(
     /**
      * Check current connectivity state synchronously
      */
-    fun isCurrentlyConnected(): Boolean =
-        try {
+    fun isCurrentlyConnected(): Boolean {
+        if (OfflineModeState.isOffline) return false
+        return try {
             val activeNetwork = connectivityManager.activeNetwork
             val networkCapabilities = connectivityManager.getNetworkCapabilities(activeNetwork)
 
@@ -98,4 +99,5 @@ class NetworkConnectivityObserver(
         } catch (e: Exception) {
             false
         }
+    }
 }

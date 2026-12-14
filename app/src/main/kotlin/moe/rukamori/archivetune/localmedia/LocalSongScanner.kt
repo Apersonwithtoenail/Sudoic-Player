@@ -189,13 +189,14 @@ class LocalSongScanner
                                 id = track.id,
                                 itag = -1,
                                 mimeType = track.mimeType,
-                                codecs = "",
-                                bitrate = 0,
-                                sampleRate = null,
+                                codecs = track.codec,
+                                bitrate = track.bitrateBps,
+                                sampleRate = track.sampleRateHz,
                                 contentLength = track.sizeBytes,
                                 loudnessDb = null,
                                 perceptualLoudnessDb = null,
                                 playbackUrl = null,
+                                bitsPerSample = track.bitsPerSample,
                             ),
                         )
                         deleteSongArtistMaps(track.id)
@@ -309,6 +310,7 @@ class LocalSongScanner
             val unknownArtist = context.getString(R.string.unknown_artist)
             val unknownTitle = context.getString(R.string.unknown)
             val tracks = mutableListOf<LocalTrackRecord>()
+            val folderIndex = linkedMapOf<String, String>()
             val retainedArtworkFileNames = linkedSetOf<String>()
             val embeddedLyricsExtractor = EmbeddedLyricsExtractor(context.contentResolver)
             context.contentResolver
@@ -337,10 +339,17 @@ class LocalSongScanner
                     while (cursor.moveToNext()) {
                         val mediaId = cursor.getLong(idIndex)
                         val contentUri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaId)
+                        val rawRelativePath = cursor.getStringOrNull(relativePathIndex)
+                        val rawAbsolutePath = cursor.getStringOrNull(dataPathIndex)
                         val normalizedFolderPath =
                             resolveNormalizedFolderPath(
-                                relativePath = cursor.getStringOrNull(relativePathIndex),
-                                absolutePath = cursor.getStringOrNull(dataPathIndex),
+                                relativePath = rawRelativePath,
+                                absolutePath = rawAbsolutePath,
+                            )
+                        val displayFolderPath =
+                            resolveDisplayFolderPath(
+                                relativePath = rawRelativePath,
+                                absolutePath = rawAbsolutePath,
                             )
                         if (!shouldIncludeFolder(normalizedFolderPath, sanitizedIncludedFolders)) {
                             continue
@@ -353,7 +362,22 @@ class LocalSongScanner
                         if (!SupportedLocalAudio.isSupported(displayName, mimeType)) {
                             continue
                         }
-                        val artistValue = normalizeArtistName(cursor.getString(artistIndex), unknownArtist)
+                        val dateModifiedSeconds = cursor.getLong(dateModifiedIndex)
+                        val sizeBytes = cursor.getLong(sizeIndex).coerceAtLeast(0L)
+                        val extracted =
+                            extractTagMetadataAndArtwork(
+                                contentUri = contentUri,
+                                dateModifiedSeconds = dateModifiedSeconds,
+                                sizeBytes = sizeBytes,
+                                retainedArtworkFileNames = retainedArtworkFileNames,
+                            )
+                        val mediaStoreArtist = cursor.getString(artistIndex)
+                        val effectiveArtistRaw =
+                            mediaStoreArtist
+                                ?.trim()
+                                ?.takeIf { it.isNotBlank() && !it.equals("<unknown>", ignoreCase = true) }
+                                ?: extracted.artist
+                        val artistValue = normalizeArtistName(effectiveArtistRaw, unknownArtist)
                         val splitArtists = splitArtistNames(artistValue).ifEmpty { listOf(unknownArtist) }
                         val mediaStoreArtistId = cursor.getLongOrNull(artistIdIndex)
                         val artists =
@@ -364,24 +388,25 @@ class LocalSongScanner
                                 )
                             }
                         val mediaStoreAlbumId = cursor.getLongOrNull(albumIdIndex)
-                        val albumName = normalizeAlbumName(cursor.getString(albumIndex))
+                        val albumName =
+                            normalizeAlbumName(cursor.getString(albumIndex))
+                                ?: normalizeAlbumName(extracted.album)
                         val title =
                             normalizeTitle(
-                                title = cursor.getString(titleIndex),
+                                title =
+                                    cursor.getString(titleIndex)
+                                        ?.trim()
+                                        ?.takeIf { it.isNotBlank() && !it.equals("<unknown>", ignoreCase = true) }
+                                        ?: extracted.title,
                                 displayName = displayName,
                                 fallback = unknownTitle,
                             )
-                        val dateModifiedSeconds = cursor.getLong(dateModifiedIndex)
-                        val sizeBytes = cursor.getLong(sizeIndex).coerceAtLeast(0L)
                         val thumbnailUrl =
-                            resolveTrackThumbnail(
-                                contentUri = contentUri,
-                                albumName = albumName,
-                                mediaStoreAlbumId = mediaStoreAlbumId,
-                                dateModifiedSeconds = dateModifiedSeconds,
-                                sizeBytes = sizeBytes,
-                                retainedArtworkFileNames = retainedArtworkFileNames,
-                            )
+                            extracted.thumbnailUrl
+                                ?: mediaStoreAlbumId
+                                    ?.takeIf { !albumName.isNullOrBlank() }
+                                    ?.takeIf { it > 0L }
+                                    ?.let { ContentUris.withAppendedId(AlbumArtUri, it).toString() }
                         val embeddedLyrics =
                             embeddedLyricsExtractor
                                 .extract(
@@ -390,9 +415,11 @@ class LocalSongScanner
                                     mimeType = mimeType,
                                 )?.let(LrcParser::lyricsOrNotFound)
                                 ?.takeIf { lyrics -> lyrics != LyricsEntity.LYRICS_NOT_FOUND }
+                        val trackId = contentUri.toString()
+                        folderIndex[trackId] = displayFolderPath
                         tracks +=
                             LocalTrackRecord(
-                                id = contentUri.toString(),
+                                id = trackId,
                                 title = title,
                                 artists = artists,
                                 albumId =
@@ -415,12 +442,17 @@ class LocalSongScanner
                                         ?.let { LocalDateTime.ofInstant(Instant.ofEpochSecond(it), ZoneId.systemDefault()) },
                                 sizeBytes = sizeBytes,
                                 mimeType = mimeType,
+                                codec = resolveCodecLabel(displayName, mimeType),
+                                bitrateBps = extracted.bitrateBps,
+                                sampleRateHz = extracted.sampleRateHz,
+                                bitsPerSample = extracted.bitsPerSample,
                                 thumbnailUrl = thumbnailUrl,
                                 embeddedLyrics = embeddedLyrics,
                             )
                     }
                 }
             pruneUnusedArtworkFiles(retainedArtworkFileNames)
+            LocalFolderIndex.updateAll(folderIndex)
 
             val albums =
                 tracks
@@ -454,58 +486,120 @@ class LocalSongScanner
                 ?: displayName?.substringBeforeLast('.')?.trim()?.takeIf { it.isNotBlank() }
                 ?: fallback
 
-        private fun resolveTrackThumbnail(
-            contentUri: Uri,
-            albumName: String?,
-            mediaStoreAlbumId: Long?,
-            dateModifiedSeconds: Long,
-            sizeBytes: Long,
-            retainedArtworkFileNames: MutableSet<String>,
-        ): String? =
-            extractEmbeddedArtwork(
-                contentUri = contentUri,
-                dateModifiedSeconds = dateModifiedSeconds,
-                sizeBytes = sizeBytes,
-                retainedArtworkFileNames = retainedArtworkFileNames,
-            ) ?: mediaStoreAlbumId
-                ?.takeIf { !albumName.isNullOrBlank() }
-                ?.takeIf { it > 0L }
-                ?.let { ContentUris.withAppendedId(AlbumArtUri, it).toString() }
+        private data class ExtractedTagMetadata(
+            val title: String? = null,
+            val artist: String? = null,
+            val album: String? = null,
+            val bitrateBps: Int = 0,
+            val sampleRateHz: Int? = null,
+            val bitsPerSample: Int? = null,
+            val thumbnailUrl: String? = null,
+        )
 
-        private fun extractEmbeddedArtwork(
+        private fun resolveCodecLabel(displayName: String?, mimeType: String): String {
+            val ext = displayName?.substringAfterLast('.', "")?.lowercase(Locale.ROOT).orEmpty()
+            val lowerMime = mimeType.lowercase(Locale.ROOT)
+            return when {
+                lowerMime.contains("flac") || ext == "flac" -> "flac"
+                lowerMime.contains("opus") || ext == "opus" -> "opus"
+                lowerMime.contains("ogg") || lowerMime.contains("vorbis") || ext == "ogg" -> "vorbis"
+                lowerMime.contains("wav") || ext == "wav" -> "wav"
+                lowerMime.contains("alac") -> "alac"
+                lowerMime.contains("mpeg") || ext == "mp3" -> "mp3"
+                lowerMime.contains("mp4") || lowerMime.contains("aac") || ext == "m4a" || ext == "aac" -> "aac"
+                else -> ext
+            }
+        }
+
+        private fun resolveDisplayFolderPath(
+            relativePath: String?,
+            absolutePath: String?,
+        ): String {
+            val rel = LocalSongScanConfig.normalizeFolderEntry(relativePath.orEmpty())
+            if (rel.isNotEmpty()) return rel
+            val abs =
+                absolutePath
+                    ?.replace('\\', '/')
+                    ?.substringBeforeLast('/', missingDelimiterValue = "")
+                    .orEmpty()
+            return LocalSongScanConfig.normalizeFolderEntry(abs).ifBlank { "Root" }
+        }
+
+        private fun extractTagMetadataAndArtwork(
             contentUri: Uri,
             dateModifiedSeconds: Long,
             sizeBytes: Long,
             retainedArtworkFileNames: MutableSet<String>,
-        ): String? {
+        ): ExtractedTagMetadata {
             val retriever = MediaMetadataRetriever()
             return try {
                 retriever.setDataSource(context, contentUri)
-                val artworkBytes = retriever.embeddedPicture ?: return null
-                val extension = artworkBytes.imageExtension() ?: return null
-                val fileName = "${stableHash("$contentUri|$dateModifiedSeconds|$sizeBytes")}.$extension"
-                val artworkDirectory = localArtworkDirectory()
-                val artworkFile = File(artworkDirectory, fileName)
-                retainedArtworkFileNames += fileName
-                if (!artworkFile.exists() || artworkFile.length() != artworkBytes.size.toLong()) {
-                    artworkDirectory.mkdirs()
-                    FileOutputStream(artworkFile).use { outputStream ->
-                        outputStream.write(artworkBytes)
+                val title = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
+                val artist =
+                    retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
+                        ?: retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST)
+                val album = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM)
+                val bitrate =
+                    retriever
+                        .extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE)
+                        ?.toIntOrNull()
+                        ?.coerceAtLeast(0)
+                        ?: 0
+                val sampleRate =
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        retriever
+                            .extractMetadata(MediaMetadataRetriever.METADATA_KEY_SAMPLERATE)
+                            ?.toIntOrNull()
+                            ?.takeIf { it > 0 }
+                    } else {
+                        null
                     }
-                }
-                FileProvider
-                    .getUriForFile(
-                        context,
-                        "${context.packageName}.FileProvider",
-                        artworkFile,
-                    ).toString()
+                val bitsPerSample =
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        retriever
+                            .extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITS_PER_SAMPLE)
+                            ?.toIntOrNull()
+                            ?.takeIf { it > 0 }
+                    } else {
+                        null
+                    }
+                val artworkBytes = retriever.embeddedPicture
+                val thumbUri =
+                    artworkBytes?.let { bytes ->
+                        val extension = bytes.imageExtension() ?: return@let null
+                        val fileName = "${stableHash("$contentUri|$dateModifiedSeconds|$sizeBytes")}.$extension"
+                        val artworkDirectory = localArtworkDirectory()
+                        val artworkFile = File(artworkDirectory, fileName)
+                        retainedArtworkFileNames += fileName
+                        if (!artworkFile.exists() || artworkFile.length() != bytes.size.toLong()) {
+                            artworkDirectory.mkdirs()
+                            FileOutputStream(artworkFile).use { outputStream ->
+                                outputStream.write(bytes)
+                            }
+                        }
+                        FileProvider
+                            .getUriForFile(
+                                context,
+                                "${context.packageName}.FileProvider",
+                                artworkFile,
+                            ).toString()
+                    }
+                ExtractedTagMetadata(
+                    title = title,
+                    artist = artist,
+                    album = album,
+                    bitrateBps = bitrate,
+                    sampleRateHz = sampleRate,
+                    bitsPerSample = bitsPerSample,
+                    thumbnailUrl = thumbUri,
+                )
             } catch (error: Throwable) {
                 if (error is CancellationException) throw error
-                Timber.tag(LogTag).w(error, "Failed to extract embedded artwork for %s", contentUri)
-                null
+                Timber.tag(LogTag).w(error, "Failed to extract embedded tags/artwork for %s", contentUri)
+                ExtractedTagMetadata()
             } finally {
                 runCatching { retriever.release() }
-                    .onFailure { error -> Timber.tag(LogTag).w(error, "Failed to release artwork retriever") }
+                    .onFailure { error -> Timber.tag(LogTag).w(error, "Failed to release metadata retriever") }
             }
         }
 
@@ -595,6 +689,7 @@ class LocalSongScanner
                 .split(ArtistSeparators)
                 .map(String::trim)
                 .filter(String::isNotBlank)
+                .distinctBy { it.lowercase(Locale.ROOT) }
                 .ifEmpty { listOf(rawArtist) }
 
         private fun buildArtistId(
@@ -703,6 +798,10 @@ class LocalSongScanner
             val dateModified: LocalDateTime?,
             val sizeBytes: Long,
             val mimeType: String,
+            val codec: String,
+            val bitrateBps: Int,
+            val sampleRateHz: Int?,
+            val bitsPerSample: Int?,
             val thumbnailUrl: String?,
             val embeddedLyrics: String?,
         )
@@ -724,7 +823,7 @@ class LocalSongScanner
 
         private companion object {
             val AlbumArtUri: Uri = Uri.parse("content://media/external/audio/albumart")
-            val ArtistSeparators = Regex("[,;/&]")
+            val ArtistSeparators = Regex("""(?i)(?:\s+(?:feat\.?|ft\.?|featuring)\s+|\\|[;,/&|])""")
             const val LocalArtworkDirectoryName = "local_music_artwork"
             const val LogTag = "LocalSongScanner"
             const val SqlBatchSize = 900

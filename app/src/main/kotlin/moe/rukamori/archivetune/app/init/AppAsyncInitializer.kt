@@ -22,6 +22,7 @@ import moe.rukamori.archivetune.lyrics.SharedLyricsEngine
 import moe.rukamori.archivetune.scrobbling.LastFmServiceConfig
 import moe.rukamori.archivetune.ui.theme.ThemeSeedPalette
 import moe.rukamori.archivetune.ui.theme.ThemeSeedPaletteCodec
+import moe.rukamori.archivetune.utils.OfflineModeState
 import moe.rukamori.archivetune.utils.ProxyUtils
 import moe.rukamori.archivetune.utils.YTPlayerUtils
 import moe.rukamori.archivetune.utils.dataStore
@@ -110,6 +111,15 @@ internal fun App.initializeDeferredAsync() {
             Timber.e(e, "Error during deferred initialization")
             reportException(e)
         }
+    }
+
+    applicationScope.launch(Dispatchers.IO) {
+        dataStore.data
+            .map { it[OfflineModeKey] ?: false }
+            .distinctUntilChanged()
+            .collect { offline ->
+                OfflineModeState.setOffline(offline)
+            }
     }
 
     applicationScope.launch(Dispatchers.IO) {

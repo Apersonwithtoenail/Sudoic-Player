@@ -867,6 +867,8 @@ enum class SudoicDownloadFormat(
 
 val SudoicDownloadFormatKey = stringPreferencesKey("sudoicDownloadFormat")
 val PreventFakeLosslessExportKey = booleanPreferencesKey("preventFakeLosslessExport")
+val OfflineModeKey = booleanPreferencesKey("sudoicOfflineMode")
+val SmartTasteEnabledKey = booleanPreferencesKey("sudoicSmartTasteEnabled")
 val DownloadOnWifiOnlyKey = booleanPreferencesKey("downloadOnWifiOnly")
 
 val AutoBackupEnabledKey = booleanPreferencesKey("autoBackupEnabled")

@@ -6,19 +6,19 @@
 
 package moe.rukamori.archivetune.localmedia
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import moe.rukamori.archivetune.db.MusicDatabase
-import moe.rukamori.archivetune.localmedia.LocalSongScanConfig
-import moe.rukamori.archivetune.localmedia.LocalSongScanSummary
-import moe.rukamori.archivetune.localmedia.LocalSongScanner
 import moe.rukamori.archivetune.utils.reportException
 import javax.inject.Inject
 
@@ -26,11 +26,20 @@ import javax.inject.Inject
 class LocalSongsViewModel
     @Inject
     constructor(
+        @ApplicationContext private val context: Context,
         database: MusicDatabase,
         private val localSongScanner: LocalSongScanner,
     ) : ViewModel() {
         private val _scanState = MutableStateFlow(LocalSongsScanState())
         val scanState = _scanState.asStateFlow()
+
+        val folderBySongId: StateFlow<Map<String, String>> = LocalFolderIndex.folderBySongId
+
+        init {
+            viewModelScope.launch(Dispatchers.IO) {
+                LocalFolderIndex.ensureLoaded(context)
+            }
+        }
 
         val songs =
             database.localSongs().stateIn(

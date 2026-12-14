@@ -6,31 +6,47 @@
 
 package moe.rukamori.archivetune.ui.screens.home
 
+import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import kotlinx.coroutines.CoroutineScope
 import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.constants.OfflineModeKey
+import moe.rukamori.archivetune.constants.SmartTasteEnabledKey
 import moe.rukamori.archivetune.home.HomeAction
 import moe.rukamori.archivetune.home.HomeUiState
 import moe.rukamori.archivetune.models.MediaMetadata
@@ -40,6 +56,8 @@ import moe.rukamori.archivetune.ui.component.MenuState
 import moe.rukamori.archivetune.ui.component.carousel.LocalHeroScrollProgress
 import moe.rukamori.archivetune.ui.scaffold.BindHeaderScroll
 import moe.rukamori.archivetune.ui.utils.SnapLayoutInfoProvider
+import moe.rukamori.archivetune.utils.OfflineModeState
+import moe.rukamori.archivetune.utils.rememberPreference
 
 @OptIn(
     ExperimentalFoundationApi::class,
@@ -92,6 +110,9 @@ internal fun HomeContent(
                     }
 
                 val isFilterActive = uiState.selectedChip != null
+                val context = LocalContext.current
+                val (offlineModeEnabled, setOfflineModeEnabled) = rememberPreference(OfflineModeKey, defaultValue = false)
+                val (smartTasteEnabled, setSmartTasteEnabled) = rememberPreference(SmartTasteEnabledKey, defaultValue = true)
                 val insetsPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues()
                 val isHeroMode = uiState.quickPicksDisplayMode == moe.rukamori.archivetune.constants.QuickPicksDisplayMode.HERO
                 val isHeroPresent = isHeroMode && !isFilterActive && uiState.quickPicks.isNotEmpty()
@@ -141,6 +162,93 @@ internal fun HomeContent(
                                     modifier = Modifier.animateItem(),
                                 )
                             }
+                        }
+                    }
+
+                    item(
+                        key = "home_sudoic_quick_controls",
+                        contentType = "sudoic_quick_controls",
+                    ) {
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState())
+                                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            FilterChip(
+                                selected = offlineModeEnabled,
+                                onClick = {
+                                    val next = !offlineModeEnabled
+                                    OfflineModeState.setOffline(next)
+                                    setOfflineModeEnabled(next)
+                                    onAction(HomeAction.Refresh)
+                                    Toast
+                                        .makeText(
+                                            context,
+                                            if (next) "Offline Mode ON • Zero network data" else "Online Mode restored",
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.offline),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                },
+                                label = { Text(if (offlineModeEnabled) "Offline ON" else "Offline Mode") },
+                                colors =
+                                    FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                        selectedLabelColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                        selectedLeadingIconColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    ),
+                            )
+
+                            FilterChip(
+                                selected = false,
+                                onClick = { navController.navigate("local_songs") },
+                                leadingIcon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.library_music),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                },
+                                label = { Text("Local & Folders") },
+                            )
+
+                            FilterChip(
+                                selected = smartTasteEnabled,
+                                onClick = {
+                                    val next = !smartTasteEnabled
+                                    setSmartTasteEnabled(next)
+                                    onAction(HomeAction.Refresh)
+                                    Toast
+                                        .makeText(
+                                            context,
+                                            if (next) "On-Device Smart Taste ON" else "Smart Taste OFF",
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.auto_awesome),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                },
+                                label = { Text(if (smartTasteEnabled) "Smart Taste" else "Smart Taste Off") },
+                                colors =
+                                    FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                        selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        selectedLeadingIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    ),
+                            )
                         }
                     }
 

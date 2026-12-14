@@ -25,10 +25,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import moe.rukamori.archivetune.App
 import moe.rukamori.archivetune.constants.AutoLoadMoreKey
 import moe.rukamori.archivetune.constants.HideExplicitKey
 import moe.rukamori.archivetune.constants.HideVideoKey
 import moe.rukamori.archivetune.constants.PersistentQueueKey
+import moe.rukamori.archivetune.home.quickpicks.SmartTasteEngine
+import moe.rukamori.archivetune.utils.OfflineModeState
 import moe.rukamori.archivetune.extensions.SilentHandler
 import moe.rukamori.archivetune.extensions.currentMetadata
 import moe.rukamori.archivetune.extensions.mediaItems
@@ -94,8 +97,13 @@ internal class PlayerTransitionHandler(
 
     private var pagingJob: Job? = null
     private var pagingQueue: Queue? = null
+    private var lastTasteSongId: String? = null
+    private var lastTasteArtistIds: List<String> = emptyList()
+    private var lastTasteDurationMs: Long = 0L
+    private var lastTasteStartedAtElapsedMs: Long = 0L
 
     fun triggerPagination(isPlaybackEnded: Boolean = false) {
+        if (OfflineModeState.isOffline) return
         val targetQueue = queueDelegate.currentQueue
         if (!targetQueue.hasNextPage() && !targetQueue.hasPendingContextItems) return
         if (queueDelegate.isInitializingQueue) return
@@ -169,6 +177,26 @@ internal class PlayerTransitionHandler(
         mediaItem: MediaItem?,
         reason: Int,
     ) {
+        // Record listening signal (completion vs early skip) for On-Device Smart Taste Engine
+        val prevSongId = lastTasteSongId
+        if (!prevSongId.isNullOrBlank() && lastTasteStartedAtElapsedMs > 0L) {
+            val playedMs = (SystemClock.elapsedRealtime() - lastTasteStartedAtElapsedMs).coerceAtLeast(0L)
+            runCatching {
+                SmartTasteEngine.recordPlaybackOutcome(
+                    context = App.instance,
+                    songId = prevSongId,
+                    artistIds = lastTasteArtistIds,
+                    playedMs = playedMs,
+                    durationMs = lastTasteDurationMs,
+                )
+            }
+        }
+        val nextMeta = mediaItem?.metadata ?: player.currentMetadata
+        lastTasteSongId = mediaItem?.mediaId?.takeIf { it.isNotBlank() } ?: nextMeta?.id
+        lastTasteArtistIds = nextMeta?.artists?.mapNotNull { it.id } ?: emptyList()
+        lastTasteDurationMs = (nextMeta?.duration?.takeIf { it > 0 }?.toLong()?.times(1000L)) ?: 0L
+        lastTasteStartedAtElapsedMs = if (lastTasteSongId != null) SystemClock.elapsedRealtime() else 0L
+
         crossfadeHooks.secondaryPreparationFailedMediaId = null
         crossfadeHooks.hasPreparedSecondaryPlayer = false
 
@@ -250,7 +278,8 @@ internal class PlayerTransitionHandler(
             }
         }
 
-        if (!queueDelegate.suppressAutoPlayback &&
+        if (!OfflineModeState.isOffline &&
+            !queueDelegate.suppressAutoPlayback &&
             !queueDelegate.isInitializingQueue &&
             !timelineEmpty &&
             dataStore.get(AutoLoadMoreKey, true) &&
@@ -291,7 +320,8 @@ internal class PlayerTransitionHandler(
             }
         }
 
-        if (!queueDelegate.suppressAutoPlayback &&
+        if (!OfflineModeState.isOffline &&
+            !queueDelegate.suppressAutoPlayback &&
             !queueDelegate.isInitializingQueue &&
             !timelineEmpty &&
             dataStore.get(AutoLoadMoreKey, true) &&

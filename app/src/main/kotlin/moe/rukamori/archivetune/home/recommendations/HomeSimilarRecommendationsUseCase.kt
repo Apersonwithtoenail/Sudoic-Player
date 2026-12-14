@@ -26,6 +26,7 @@ import moe.rukamori.archivetune.innertube.models.YTItem
 import moe.rukamori.archivetune.innertube.models.filterExplicit
 import moe.rukamori.archivetune.innertube.models.filterVideo
 import moe.rukamori.archivetune.models.SimilarRecommendation
+import moe.rukamori.archivetune.utils.OfflineModeState
 import moe.rukamori.archivetune.utils.dataStore
 import moe.rukamori.archivetune.utils.get
 import moe.rukamori.archivetune.utils.isLowDataModeActive
@@ -58,8 +59,8 @@ class HomeSimilarRecommendationsUseCase
                     return@withContext existing
                 }
 
-                // Skip heavy extra recommendation fan-out on metered mobile data in Low Data Mode.
-                if (context.isLowDataModeActive()) {
+                // Skip heavy extra recommendation fan-out in Offline Mode or Low Data Mode.
+                if (OfflineModeState.isOffline || context.isLowDataModeActive()) {
                     return@withContext existing.orEmpty()
                 }
 

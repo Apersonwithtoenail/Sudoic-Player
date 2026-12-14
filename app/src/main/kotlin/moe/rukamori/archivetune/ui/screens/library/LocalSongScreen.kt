@@ -19,8 +19,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,17 +32,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -50,6 +61,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -110,11 +122,14 @@ fun LocalSongScreen(
     val isPlaying by playerConnection.isPlaying.collectAsState()
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
     val songs by viewModel.songs.collectAsState()
+    val folderBySongId by viewModel.folderBySongId.collectAsState()
     val scanState by viewModel.scanState.collectAsState()
     val listState = rememberLazyListState()
     val scanSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showScanSheet by rememberSaveable { mutableStateOf(false) }
     var isSearchActive by rememberSaveable { mutableStateOf(false) }
+    var showFoldersView by rememberSaveable { mutableStateOf(false) }
+    var selectedFolderPath by rememberSaveable { mutableStateOf<String?>(null) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var query by rememberSaveable { mutableStateOf("") }
     val (sortDescending, onSortDescendingChange) = rememberPreference(LocalSongsSortDescendingKey, true)
@@ -256,7 +271,26 @@ fun LocalSongScreen(
         }
     }
 
-    val queueItems = remember(visibleSongs) { visibleSongs.map { it.toMediaItem() } }
+    val folderGroups by remember(visibleSongs, folderBySongId) {
+        derivedStateOf {
+            visibleSongs
+                .groupBy { song -> folderBySongId[song.id]?.takeIf { it.isNotBlank() } ?: "Music" }
+                .entries
+                .sortedBy { it.key.lowercase(Locale.ROOT) }
+                .map { it.key to it.value }
+        }
+    }
+
+    val activeSongs =
+        remember(showFoldersView, selectedFolderPath, visibleSongs, folderGroups) {
+            if (showFoldersView && selectedFolderPath != null) {
+                folderGroups.firstOrNull { it.first == selectedFolderPath }?.second.orEmpty()
+            } else {
+                visibleSongs
+            }
+        }
+
+    val queueItems = remember(activeSongs) { activeSongs.map { it.toMediaItem() } }
 
     if (showScanSheet) {
         LocalSongScanSheet(
@@ -404,7 +438,7 @@ fun LocalSongScreen(
                 LocalSongControlsCard(
                     sortType = sortType,
                     sortDescending = sortDescending,
-                    visibleSongCount = visibleSongs.size,
+                    visibleSongCount = activeSongs.size,
                     shuffleEnabled = queueItems.isNotEmpty(),
                     onSortTypeChange = { onSortTypeNameChange(it.name) },
                     onSortDescendingChange = onSortDescendingChange,
@@ -413,11 +447,12 @@ fun LocalSongScreen(
                             playerConnection.playQueue(
                                 ListQueue(
                                     title =
-                                        if (query.isBlank()) {
-                                            context.getString(R.string.local_history)
+                                        selectedFolderPath?.substringAfterLast('/')
+                                            ?: if (query.isBlank()) {
+                                                context.getString(R.string.local_history)
                                             } else {
-                                            context.getString(R.string.queue_searched_songs)
-                                        },
+                                                context.getString(R.string.queue_searched_songs)
+                                            },
                                     items = queueItems.shuffled(),
                                 ),
                             )
@@ -426,7 +461,209 @@ fun LocalSongScreen(
                 )
             }
 
-            if (visibleSongs.isEmpty()) {
+            item(
+                key = "view_mode_switcher",
+                contentType = CONTENT_TYPE_HEADER,
+            ) {
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = SettingsDimensions.ScreenHorizontalPadding, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    FilterChip(
+                        selected = !showFoldersView,
+                        onClick = {
+                            showFoldersView = false
+                            selectedFolderPath = null
+                        },
+                        label = { Text("Songs (${visibleSongs.size})") },
+                        colors =
+                            FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            ),
+                        border = null,
+                    )
+                    FilterChip(
+                        selected = showFoldersView,
+                        onClick = { showFoldersView = true },
+                        label = { Text("Folders (${folderGroups.size})") },
+                        colors =
+                            FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            ),
+                        border = null,
+                    )
+                }
+            }
+
+            if (showFoldersView && selectedFolderPath != null) {
+                item(
+                    key = "folder_breadcrumb",
+                    contentType = CONTENT_TYPE_HEADER,
+                ) {
+                    val folderPath = selectedFolderPath!!
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shape = RoundedCornerShape(18.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = SettingsDimensions.ScreenHorizontalPadding, vertical = 4.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                        ) {
+                            IconButton(onClick = { selectedFolderPath = null }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.arrow_back),
+                                    contentDescription = stringResource(R.string.back_button_desc),
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = folderPath.substringAfterLast('/'),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = "$folderPath • ${activeSongs.size} songs",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    if (queueItems.isNotEmpty()) {
+                                        playerConnection.addToQueue(queueItems)
+                                        android.widget.Toast
+                                            .makeText(
+                                                context,
+                                                "Added ${queueItems.size} songs to queue",
+                                                android.widget.Toast.LENGTH_SHORT,
+                                            ).show()
+                                    }
+                                },
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.queue_music),
+                                    contentDescription = "Add folder to queue",
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (showFoldersView && selectedFolderPath == null) {
+                if (folderGroups.isEmpty()) {
+                    item(
+                        key = "empty_folders",
+                        contentType = CONTENT_TYPE_HEADER,
+                    ) {
+                        LibraryEmptyState(
+                            iconRes = R.drawable.library_music,
+                            titleRes = R.string.local_songs_empty_title,
+                            subtitleRes = R.string.local_songs_empty_desc,
+                            modifier = Modifier.padding(horizontal = SettingsDimensions.ScreenHorizontalPadding, vertical = 24.dp),
+                        )
+                    }
+                } else {
+                    items(
+                        items = folderGroups,
+                        key = { (path, _) -> "folder_$path" },
+                        contentType = { "local_folder" },
+                    ) { (folderPath, folderSongs) ->
+                        val folderName = folderPath.substringAfterLast('/')
+                        val folderMediaItems = remember(folderSongs) { folderSongs.map { it.toMediaItem() } }
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceContainer,
+                            shape = RoundedCornerShape(20.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = SettingsDimensions.ScreenHorizontalPadding)
+                                    .clickable { selectedFolderPath = folderPath }
+                                    .animateItem(),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                            ) {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.size(44.dp),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.library_music),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        modifier = Modifier.padding(10.dp),
+                                    )
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = folderName,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = "$folderPath • ${folderSongs.size} songs",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                IconButton(
+                                    onClick = {
+                                        playerConnection.playQueue(
+                                            ListQueue(
+                                                title = folderName,
+                                                items = folderMediaItems,
+                                            ),
+                                        )
+                                    },
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.play),
+                                        contentDescription = "Play folder",
+                                    )
+                                }
+                                IconButton(
+                                    onClick = {
+                                        playerConnection.addToQueue(folderMediaItems)
+                                        android.widget.Toast
+                                            .makeText(
+                                                context,
+                                                "Queued $folderName (${folderMediaItems.size})",
+                                                android.widget.Toast.LENGTH_SHORT,
+                                            ).show()
+                                    },
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.queue_music),
+                                        contentDescription = "Queue folder",
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (activeSongs.isEmpty()) {
                 item(
                     key = "empty",
                     contentType = CONTENT_TYPE_HEADER,
@@ -440,7 +677,7 @@ fun LocalSongScreen(
                 }
             } else {
                 itemsIndexed(
-                    items = visibleSongs,
+                    items = activeSongs,
                     key = { index, item -> "${item.id}_$index" },
                     contentType = { _, _ -> CONTENT_TYPE_SONG },
                 ) { index, song ->

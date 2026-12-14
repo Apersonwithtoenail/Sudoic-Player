@@ -46,6 +46,7 @@ import moe.rukamori.archivetune.playback.resolvers.toYouTubeWatchUrl
 import moe.rukamori.archivetune.spotify.SpotifyPlaceholders
 import moe.rukamori.archivetune.utils.StreamUrlCache as YouTubeStreamUrlCache
 import moe.rukamori.archivetune.utils.AuthScopedCacheValue
+import moe.rukamori.archivetune.utils.OfflineModeState
 import moe.rukamori.archivetune.utils.YTPlayerUtils
 import moe.rukamori.archivetune.utils.resolver.PinnedStreamFormat
 import moe.rukamori.archivetune.utils.get
@@ -133,7 +134,7 @@ internal class StreamPrefetcher(
         mediaId: String,
         nextMediaItem: MediaItem,
     ) {
-        if (!delegate.isPlaying) return
+        if (!delegate.isPlaying || OfflineModeState.isOffline) return
         val cm = delegate.connectivityManager ?: return
         val activeNetwork = cm.activeNetwork ?: return
         val caps = cm.getNetworkCapabilities(activeNetwork) ?: return
