@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
@@ -33,20 +34,36 @@ import com.kyant.backdrop.effects.vibrancy
 import kotlin.math.sqrt
 
 /**
- * The app content stack, published as a backdrop for glass panels (dock, mini-player) to refract
- * via Android 13+ AGSL RuntimeShader lens refraction (InterTune's kyant.backdrop engine).
+ * The app content stack, published as a backdrop for glass panels (dock, mini-player, top bar pills)
+ * to refract via Android 13+ AGSL RuntimeShader lens refraction (InterTune's kyant.backdrop engine).
  *
  * A layer must NEVER contain one of its own readers.
  */
 val LocalAppBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 
 /**
- * The full player's artwork/blur backdrop, published for full-player capsules, buttons, and pills
- * to refract live album art behind them.
+ * The full player's Living Blur / artwork backdrop, published for full-player connected action pills
+ * and capsules to blur & refract live artwork behind them.
  */
 val LocalPlayerBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 
 fun supportsRefractiveLiquidGlass(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
+/**
+ * InterTune's connected pill group corner geometry:
+ * outer ends are full pills (20dp), joined inner seams are soft 6dp corners.
+ */
+fun interTuneConnectedShape(
+    first: Boolean,
+    last: Boolean,
+    outerRadius: Dp = 20.dp,
+    innerRadius: Dp = 6.dp,
+): RoundedCornerShape = RoundedCornerShape(
+    topStart = if (first) outerRadius else innerRadius,
+    bottomStart = if (first) outerRadius else innerRadius,
+    topEnd = if (last) outerRadius else innerRadius,
+    bottomEnd = if (last) outerRadius else innerRadius,
+)
 
 /**
  * Resolved InterTune glass parameters derived from the single intensity slider (0..1):
@@ -61,27 +78,27 @@ data class GlassSpec(
 ) {
     val refraction: Float get() = intensity.coerceIn(0f, 1f)
     val frost: Float get() = 1f - sqrt(intensity.coerceIn(0f, 1f))
-    val blur: Dp get() = lerp(6.dp, 28.dp, frost)
-    val lensT: Float get() = refraction.coerceIn(0.18f, 1f)
+    val blur: Dp get() = lerp(6.dp, 32.dp, frost)
+    val lensT: Float get() = refraction.coerceIn(0.15f, 1f)
 
-    fun tintAlpha(min: Float = 0.48f, max: Float = 0.94f): Float = lerp(min, max, frost)
+    fun tintAlpha(min: Float = 0.52f, max: Float = 0.97f): Float = lerp(min, max, frost)
 
     @Composable
     fun tint(
         elevation: Dp = 6.dp,
-        min: Float = 0.48f,
-        max: Float = 0.94f,
+        min: Float = 0.52f,
+        max: Float = 0.97f,
     ): Color = MaterialTheme.colorScheme.surfaceColorAtElevation(elevation).copy(alpha = tintAlpha(min, max))
 
     @Composable
     fun buttonTint(): Color {
-        val floor = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) 0.68f else 0.48f
-        return MaterialTheme.colorScheme.primaryContainer.copy(alpha = tintAlpha(min = floor, max = 0.92f))
+        val floor = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) 0.75f else 0.55f
+        return MaterialTheme.colorScheme.primaryContainer.copy(alpha = tintAlpha(min = floor, max = 0.95f))
     }
 
     @Composable
     fun stillFill(elevation: Dp = 6.dp): Color =
-        MaterialTheme.colorScheme.surfaceColorAtElevation(elevation).copy(alpha = 0.96f)
+        MaterialTheme.colorScheme.surfaceColorAtElevation(elevation).copy(alpha = 0.98f)
 }
 
 @Composable
@@ -114,14 +131,17 @@ fun Modifier.stillGlass(shape: () -> Shape): Modifier =
     drawBackdrop(backdrop = emptyBackdrop(), shape = shape, effects = {})
 
 /**
- * InterTune's real AGSL GPU refractive Liquid Glass panel modifier:
+ * InterTune's authentic AGSL GPU refractive Liquid Glass panel modifier:
  * vibrancy + frosted blur + chromatic lens edge refraction + translucent tint.
+ *
+ * Intentionally omits any manual white stroke border — kyant.backdrop's lens(depthEffect = true)
+ * renders its own optical highlight and shadow rim natively, exactly matching InterTune.
  */
 @Composable
 fun Modifier.interTuneLiquidGlass(
     glass: GlassSpec,
     shape: Shape,
-    tint: Color = glass.tint(min = 0.54f, max = 0.94f),
+    tint: Color = glass.tint(min = 0.52f, max = 0.96f),
     refractionHeight: Dp = 12.dp,
     refractionAmount: Dp = 24.dp,
     chromaticAberration: Boolean = true,
@@ -151,10 +171,52 @@ fun Modifier.interTuneLiquidGlass(
             },
         )
         .background(tint, safeShape)
-        .liquidGlassBorder(
-            shape = safeShape,
-            strokeWidth = 0.8.dp,
-            intensity = (0.45f + 0.55f * glass.refraction).coerceIn(0.35f, 1f),
-            tintColor = Color.White,
+}
+
+/**
+ * InterTune's frosted action-segment glass (Player.kt PlayerActionSegment):
+ * vibrancy + blur WITHOUT bright lens rim highlights/shadows, so compact 40dp connected
+ * player buttons read as sleek silky frosted pills rather than noisy outlined bubbles.
+ */
+@Composable
+fun Modifier.interTuneFrostedSegment(
+    glass: GlassSpec?,
+    shape: Shape,
+    containerColor: Color,
+    filled: Boolean,
+    idleTintColor: Color = Color.White,
+): Modifier {
+    val safeShape = if (shape is CornerBasedShape) shape else RoundedCornerShape(20.dp)
+    if (glass == null) {
+        return this
+            .clip(safeShape)
+            .background(if (filled) containerColor else idleTintColor.copy(alpha = 0.14f), safeShape)
+    }
+    val currentShape = rememberUpdatedState(safeShape)
+    val shapeProvider = remember { { currentShape.value } }
+    val fillColor =
+        if (filled) {
+            containerColor.copy(alpha = lerp(0.95f, 0.82f, glass.refraction))
+        } else {
+            idleTintColor.copy(alpha = 0.16f)
+        }
+    return this
+        .clip(safeShape)
+        .then(
+            if (glass.still) {
+                Modifier
+            } else {
+                Modifier.drawBackdrop(
+                    backdrop = glass.backdrop,
+                    shape = shapeProvider,
+                    effects = {
+                        vibrancy()
+                        blur(lerp(16f, 6f, glass.refraction).dp.toPx())
+                    },
+                    highlight = { null },
+                    shadow = { null },
+                )
+            },
         )
+        .background(fillColor, safeShape)
 }

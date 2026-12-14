@@ -10,8 +10,10 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +24,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -87,6 +91,7 @@ fun ScaffoldTopAppBar(
     hazeState: HazeState? = null,
     blurRadius: Float = SettingsDimensions.BlurRadiusDefault,
     blurNavBar: Boolean = true,
+    onOpenSearch: () -> Unit = {},
 ) {
     if (!visible) return
 
@@ -131,6 +136,103 @@ fun ScaffoldTopAppBar(
             .onSizeChanged { if (it.height > 0) headerHeightPx = it.height }
             .offset { IntOffset(0, if (isLibraryRoute) 0 else currentScrollBehavior.state.heightOffset.roundToInt()) },
     ) {
+        if (useGlassTopPills) {
+            // InterTune FloatingTopBar layout: gentle status-bar scrim + floating 48dp glass Search pill + 48dp Account circle.
+            val fadeSurface = if (pureBlack) Color.Black else surfaceColor
+            val searchPillModifier =
+                if (appGlass != null) {
+                    Modifier.interTuneLiquidGlass(
+                        glass = appGlass,
+                        shape = CircleShape,
+                        tint =
+                            if (pureBlack) {
+                                Color.Black.copy(alpha = appGlass.tintAlpha(min = 0.54f, max = 0.94f))
+                            } else {
+                                appGlass.tint(elevation = 6.dp, min = 0.56f, max = 0.94f)
+                            },
+                        refractionHeight = 12.dp,
+                        refractionAmount = 24.dp,
+                        chromaticAberration = true,
+                    )
+                } else {
+                    Modifier.liquidGlass(
+                        shape = CircleShape,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.80f),
+                        strokeWidth = 0.8.dp,
+                    )
+                }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            0.0f to fadeSurface.copy(alpha = 0.78f),
+                            0.65f to fadeSurface.copy(alpha = 0.25f),
+                            1.0f to Color.Transparent,
+                        ),
+                    )
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(
+                            (if (useRail) WindowInsetsSides.Right else WindowInsetsSides.Horizontal) + WindowInsetsSides.Top,
+                        ),
+                    )
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .then(searchPillModifier)
+                            .clickable(onClick = onOpenSearch)
+                            .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.search),
+                            contentDescription = stringResource(R.string.search),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            text = if (isLibraryRoute) stringResource(R.string.search_library) else stringResource(R.string.search_yt_music),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+
+                    Spacer(Modifier.width(8.dp))
+
+                    val hasUpdate = splashDone && (updateState is UpdateState.SoftUpdate || updateState is UpdateState.CriticalUpdate)
+                    HomeTopBarAccountMenu(
+                        avatarUrl = avatarUrl,
+                        accountName = accountName,
+                        accentColor = accentColor,
+                        hasUnreadNews = hasUnreadNews,
+                        hasUpdate = hasUpdate,
+                        onNavigateProfile = { navController.navigate("account") },
+                        onNavigateHistory = { navController.navigate("history") },
+                        onNavigateNews = { navController.navigate("news") },
+                        onNavigateNewRelease = { navController.navigate("new_release") },
+                        onNavigateSettings = { navController.navigate("settings") },
+                        hazeState = hazeState,
+                        blurRadius = blurRadius,
+                        blurNavBar = blurNavBar,
+                        pureBlack = pureBlack,
+                    )
+                }
+            }
+            return@Box
+        }
+
         if (shouldUseFloatingTopBar && !useGlassTopPills) {
             val appBarHeightPx = with(LocalDensity.current) { AppBarHeight.toPx() }
             val headerScrollConnection = currentScrollBehavior.nestedScrollConnection as? HeaderScrollConnection

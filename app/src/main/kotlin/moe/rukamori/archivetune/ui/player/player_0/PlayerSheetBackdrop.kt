@@ -254,9 +254,9 @@ internal fun rememberPlayerSheetPillShape(
             val fraction = expansionFraction.value
             if (fraction >= 0.99f) return Outline.Rectangle(Rect(0f, 0f, size.width, size.height))
             val topRadiusPx = with(density) {
-                androidx.compose.ui.unit.lerp(32.dp, 0.dp, fraction.coerceIn(0f, 1f)).toPx()
+                androidx.compose.ui.unit.lerp(24.dp, 0.dp, fraction.coerceIn(0f, 1f)).toPx()
             }
-            val bottomCornerDp = if (isDocked) 10.dp else 28.dp
+            val bottomCornerDp = 24.dp
             val bottomRadiusPx = with(density) {
                 androidx.compose.ui.unit.lerp(bottomCornerDp, 0.dp, fraction.coerceIn(0f, 1f)).toPx()
             }

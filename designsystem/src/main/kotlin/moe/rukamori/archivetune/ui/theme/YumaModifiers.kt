@@ -212,7 +212,7 @@ fun Modifier.pseudoGlass(
                 ),
             )
         }
-        val effectiveStroke = if (pseudoBlur.strokeWidth > 0.dp) pseudoBlur.strokeWidth else 0.9.dp
+        val effectiveStroke = if (pseudoBlur.strokeWidth > 0.dp) pseudoBlur.strokeWidth else 0.7.dp
         return this
             .clip(shape)
             .background(pseudoBlur.backgroundColor, shape)
@@ -220,7 +220,7 @@ fun Modifier.pseudoGlass(
             .liquidGlassBorder(
                 shape = shape,
                 strokeWidth = effectiveStroke,
-                intensity = k * 0.85f,
+                intensity = k * 0.45f,
                 tintColor = primaryTint,
             )
     }

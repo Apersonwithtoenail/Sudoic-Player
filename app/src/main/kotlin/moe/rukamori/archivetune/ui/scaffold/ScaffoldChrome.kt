@@ -70,6 +70,7 @@ internal fun ScaffoldTopBarChrome(
             hazeState = scaffoldHazeState.effectiveHazeState,
             blurRadius = appState.blurRadius,
             blurNavBar = appState.blurNavBar,
+            onOpenSearch = { appState.searchState.openSearch() },
         )
         ScaffoldSearchBarHost(
             searchState = appState.searchState,

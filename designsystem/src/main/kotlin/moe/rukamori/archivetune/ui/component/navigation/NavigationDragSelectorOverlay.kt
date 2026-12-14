@@ -43,40 +43,12 @@ internal fun NavigationDragSelectorOverlay(
                     val cornerRadius = CornerRadius(height / 2f, height / 2f)
 
                     if (liquidGlass.enabled) {
-                        val k = liquidGlass.clampedIntensity
-                        val pillBrush = Brush.verticalGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.24f * k),
-                                primaryColor.copy(alpha = (NavigationTabSelectorAlpha + 0.06f * k).coerceAtMost(0.32f)),
-                                primaryColor.copy(alpha = (NavigationTabSelectorAlpha * 0.75f).coerceAtMost(0.24f)),
-                            ),
-                            startY = top,
-                            endY = top + height,
-                        )
-                        val rimBrush = Brush.linearGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.42f * k),
-                                primaryColor.copy(alpha = 0.22f * k),
-                                Color.White.copy(alpha = 0.18f * k),
-                            ),
-                            start = Offset(left, top),
-                            end = Offset(left + currentWidth, top + height),
-                        )
+                        val indicatorColor = primaryColor.copy(alpha = (NavigationTabSelectorAlpha + 0.04f).coerceAtMost(0.24f))
                         drawRoundRect(
-                            brush = pillBrush,
+                            color = indicatorColor,
                             topLeft = Offset(left, top),
                             size = Size(currentWidth, height),
                             cornerRadius = cornerRadius,
-                        )
-                        drawRoundRect(
-                            brush = rimBrush,
-                            topLeft = Offset(left + rimStrokePx / 2f, top + rimStrokePx / 2f),
-                            size = Size(
-                                (currentWidth - rimStrokePx).coerceAtLeast(0f),
-                                (height - rimStrokePx).coerceAtLeast(0f),
-                            ),
-                            cornerRadius = cornerRadius,
-                            style = Stroke(width = rimStrokePx),
                         )
                     } else {
                         drawRoundRect(

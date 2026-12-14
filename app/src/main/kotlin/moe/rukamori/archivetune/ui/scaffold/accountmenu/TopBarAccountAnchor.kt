@@ -54,22 +54,22 @@ internal fun TopBarAccountAnchor(
         Box(
             modifier =
                 Modifier
-                    .size(42.dp)
+                    .size(48.dp)
                     .then(
                         if (appGlass != null) {
                             Modifier.interTuneLiquidGlass(
                                 glass = appGlass,
                                 shape = CircleShape,
-                                tint = appGlass.tint(elevation = 6.dp, min = 0.38f, max = 0.86f),
-                                refractionHeight = 9.dp,
-                                refractionAmount = 18.dp,
+                                tint = appGlass.tint(elevation = 6.dp, min = 0.56f, max = 0.94f),
+                                refractionHeight = 12.dp,
+                                refractionAmount = 24.dp,
                                 chromaticAberration = true,
                             )
                         } else if (liquidGlass.enabled) {
                             Modifier.liquidGlass(
                                 shape = CircleShape,
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.64f),
-                                strokeWidth = 0.9.dp,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.78f),
+                                strokeWidth = 0.8.dp,
                             )
                         } else {
                             Modifier

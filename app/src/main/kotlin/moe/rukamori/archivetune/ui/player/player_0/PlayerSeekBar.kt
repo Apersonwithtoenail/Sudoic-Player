@@ -317,79 +317,12 @@ fun PlayerSeekBar(
                                 fontFamily = LocalArchiveTuneFontFamily.current,
                                 fontSize = 10.sp,
                                 modifier = Modifier
-                                    .then(
-                                        if (playerGlass != null) {
-                                            Modifier.interTuneLiquidGlass(
-                                                glass = playerGlass,
-                                                shape = CircleShape,
-                                                tint = Color.White.copy(alpha = 0.14f),
-                                                refractionHeight = 6.dp,
-                                                refractionAmount = 14.dp,
-                                                chromaticAberration = false,
-                                            )
-                                        } else if (liquidGlass.enabled) {
-                                            Modifier.liquidGlass(
-                                                shape = CircleShape,
-                                                containerColor = Color(0x1EFFFFFF),
-                                                tintColor = Color.White,
-                                                strokeWidth = 0.8.dp,
-                                            )
-                                        } else {
-                                            Modifier.background(Color(0x1AFFFFFF), CircleShape)
-                                        },
-                                    )
+                                    .clip(CircleShape)
+                                    .background(Color(0x1EFFFFFF), CircleShape)
+                                    .clickable(enabled = enabled) { showQuickEqDialog = true }
                                     .padding(horizontal = 8.dp, vertical = 2.dp)
                             )
                         }
-
-                        val dspActiveParts = remember(eqEnabled, volumeBoostPercent, spatialMode) {
-                            buildList {
-                                if (eqEnabled) add("EQ")
-                                if (volumeBoostPercent > TenBandEqAudioProcessor.MIN_VOLUME_BOOST_PERCENT) {
-                                    add("${volumeBoostPercent}%")
-                                }
-                                if (spatialMode != TenBandEqAudioProcessor.SPATIAL_MODE_OFF) add("Spatial")
-                            }
-                        }
-                        val hasActiveDsp = dspActiveParts.isNotEmpty()
-                        val dspBadgeLabel = if (hasActiveDsp) dspActiveParts.joinToString(" · ") else "EQ"
-
-                        Text(
-                            text = dspBadgeLabel,
-                            color = if (hasActiveDsp) Color.White else Color(0x99FFFFFF),
-                            fontWeight = if (hasActiveDsp) FontWeight.SemiBold else FontWeight.Normal,
-                            fontFamily = LocalArchiveTuneFontFamily.current,
-                            fontSize = 10.sp,
-                            modifier = Modifier
-                                .then(
-                                    if (playerGlass != null) {
-                                        Modifier.interTuneLiquidGlass(
-                                            glass = playerGlass,
-                                            shape = CircleShape,
-                                            tint = if (hasActiveDsp) animatedAccentColor.copy(alpha = 0.38f) else Color.White.copy(alpha = 0.14f),
-                                            refractionHeight = 6.dp,
-                                            refractionAmount = 14.dp,
-                                            chromaticAberration = false,
-                                        )
-                                    } else if (liquidGlass.enabled) {
-                                        Modifier.liquidGlass(
-                                            shape = CircleShape,
-                                            containerColor = if (hasActiveDsp) animatedAccentColor.copy(alpha = 0.34f) else Color(0x1EFFFFFF),
-                                            tintColor = if (hasActiveDsp) animatedAccentColor else Color.White,
-                                            strokeWidth = 0.85.dp,
-                                        )
-                                    } else {
-                                        Modifier
-                                            .clip(CircleShape)
-                                            .background(
-                                                if (hasActiveDsp) animatedAccentColor.copy(alpha = 0.32f) else Color(0x1AFFFFFF),
-                                                CircleShape,
-                                            )
-                                    },
-                                )
-                                .clickable(enabled = enabled) { showQuickEqDialog = true }
-                                .padding(horizontal = 8.dp, vertical = 2.dp)
-                        )
 
                         AnimatedVisibility(
                             visible = state.isImmersiveEnabled && sleepTimerRemainingSeconds != null,

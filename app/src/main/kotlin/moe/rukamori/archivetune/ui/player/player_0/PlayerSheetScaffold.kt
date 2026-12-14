@@ -48,16 +48,7 @@ internal fun PlayerSheetScaffold(
 ) {
     val appGlass = rememberAppGlassSpec()
     val useMiniRefractiveGlass = appGlass != null && expansionFraction.value < 0.25f
-    val miniGlassShape =
-        remember(dropState.isDocked) {
-            val bottomCorner = if (dropState.isDocked) 10.dp else 28.dp
-            RoundedCornerShape(
-                topStart = 32.dp,
-                topEnd = 32.dp,
-                bottomEnd = bottomCorner,
-                bottomStart = bottomCorner,
-            )
-        }
+    val miniGlassShape = remember { RoundedCornerShape(24.dp) }
 
     Box(
         modifier = modifier
@@ -100,9 +91,9 @@ internal fun PlayerSheetScaffold(
                         Modifier.interTuneLiquidGlass(
                             glass = appGlass,
                             shape = miniGlassShape,
-                            tint = appGlass.tint(elevation = 6.dp, min = 0.44f, max = 0.90f),
-                            refractionHeight = 14.dp,
-                            refractionAmount = 28.dp,
+                            tint = appGlass.tint(elevation = 6.dp, min = 0.62f, max = 0.96f),
+                            refractionHeight = 12.dp,
+                            refractionAmount = 24.dp,
                             chromaticAberration = true,
                         )
                     } else {

@@ -1,3 +1,8 @@
+/*
+ * Sudoic (2026) | InterTune-style minimalist Full Player Toolbar
+ * SPDX-License-Identifier: GPL-3.0
+ */
+
 package moe.rukamori.archivetune.ui.player.player_0.buttons
 
 import androidx.compose.animation.core.Spring
@@ -5,11 +10,19 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
@@ -17,10 +30,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
@@ -34,9 +48,7 @@ import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.ui.haptics.rememberYumaHaptics
 import moe.rukamori.archivetune.ui.state.PlayerUiState
 import moe.rukamori.archivetune.ui.theme.LocalArchiveTuneFontFamily
-import moe.rukamori.archivetune.ui.theme.LocalLiquidGlassConfig
-import moe.rukamori.archivetune.ui.theme.interTuneLiquidGlass
-import moe.rukamori.archivetune.ui.theme.liquidGlass
+import moe.rukamori.archivetune.ui.theme.interTuneFrostedSegment
 import moe.rukamori.archivetune.ui.theme.rememberPlayerGlassSpec
 
 @Composable
@@ -49,138 +61,107 @@ fun PlayerToolbar(
     onBackgroundStyleChanged: (Boolean) -> Unit,
     hasUpdate: Boolean = false,
     enabled: Boolean = true,
-    colorScheme: ColorScheme = MaterialTheme.colorScheme
+    colorScheme: ColorScheme = MaterialTheme.colorScheme,
 ) {
     val haptics = rememberYumaHaptics()
-    val liquidGlass = LocalLiquidGlassConfig.current
     val playerGlass = rememberPlayerGlassSpec()
-
-    val isImmersiveOrBlur = (state.isImmersiveEnabled || state.isBlurBackgroundEnabled) && !state.isLyricsVisible
-    val buttonBackground = if (isImmersiveOrBlur) Color.Black.copy(alpha = 0.2f) else Color.Transparent
-    val buttonBorderColor = if (isImmersiveOrBlur) Color.White.copy(alpha = 0.08f) else Color.Transparent
 
     val collapseInteractionSource = remember { MutableInteractionSource() }
     val collapsePressed by collapseInteractionSource.collectIsPressedAsState()
     val collapseScale by animateFloatAsState(
-        targetValue = if (collapsePressed) 0.92f else 1f,
+        targetValue = if (collapsePressed) 0.90f else 1f,
         animationSpec = spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium),
-        label = "CollapseButtonBounce"
+        label = "CollapseButtonBounce",
     )
 
     val moreInteractionSource = remember { MutableInteractionSource() }
     val morePressed by moreInteractionSource.collectIsPressedAsState()
     val moreScale by animateFloatAsState(
-        targetValue = if (morePressed) 0.92f else 1f,
+        targetValue = if (morePressed) 0.90f else 1f,
         animationSpec = spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium),
-        label = "MoreButtonBounce"
+        label = "MoreButtonBounce",
     )
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(56.dp)
+            .height(52.dp),
     ) {
         if (!state.isImmersiveEnabled) {
             val subtitle = state.queueTitle?.takeIf { it.isNotBlank() } ?: state.album?.takeIf { it.isNotBlank() }
-            val pillGlassModifier =
-                if (playerGlass != null) {
-                    Modifier.interTuneLiquidGlass(
-                        glass = playerGlass,
-                        shape = CircleShape,
-                        tint = Color.Black.copy(alpha = 0.16f),
-                        refractionHeight = 9.dp,
-                        refractionAmount = 18.dp,
-                        chromaticAberration = true,
-                    )
-                } else if (liquidGlass.enabled) {
-                    Modifier.liquidGlass(
-                        shape = CircleShape,
-                        containerColor = Color.Black.copy(alpha = 0.22f),
-                        tintColor = Color.White,
-                        strokeWidth = 0.85.dp,
-                    )
-                } else {
-                    Modifier
-                }
 
-            val circleButtonGlassModifier =
-                if (playerGlass != null) {
-                    Modifier.interTuneLiquidGlass(
-                        glass = playerGlass,
-                        shape = CircleShape,
-                        tint = Color.Black.copy(alpha = 0.18f),
-                        refractionHeight = 9.dp,
-                        refractionAmount = 18.dp,
-                        chromaticAberration = true,
-                    )
-                } else if (liquidGlass.enabled) {
-                    Modifier.liquidGlass(
-                        shape = CircleShape,
-                        containerColor = Color.Black.copy(alpha = 0.24f),
-                        tintColor = Color.White,
-                        strokeWidth = 0.85.dp,
-                    )
-                } else {
-                    Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(buttonBackground)
-                        .border(1.dp, buttonBorderColor, RoundedCornerShape(50))
-                }
-
-            Box(
+            // Clean centered InterTune-style drag handle + subtle album/queue label (no bulky bordered box)
+            Column(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .padding(horizontal = 52.dp)
-                    .then(pillGlassModifier)
-                    .padding(horizontal = 16.dp, vertical = 5.dp),
-                contentAlignment = Alignment.Center,
+                    .padding(horizontal = 56.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
+                Box(
+                    modifier = Modifier
+                        .width(36.dp)
+                        .height(4.dp)
+                        .background(Color.White.copy(alpha = 0.32f), CircleShape),
+                )
+                if (subtitle != null) {
+                    Spacer(Modifier.height(4.dp))
                     Text(
-                        text = stringResource(R.string.now_playing),
-                        color = Color.White,
-                        fontSize = if (subtitle != null) 11.sp else 13.sp,
-                        fontWeight = FontWeight.Bold,
+                        text = subtitle,
+                        color = Color.White.copy(alpha = 0.78f),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
                         fontFamily = LocalArchiveTuneFontFamily.current,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.graphicsLayer { alpha = 0.65f }
                     )
-                    if (subtitle != null) {
-                        Text(
-                            text = subtitle,
-                            color = Color.White,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            fontFamily = LocalArchiveTuneFontFamily.current,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.graphicsLayer { alpha = 0.92f }
-                        )
-                    }
                 }
             }
 
-            Row(
+            // Left frosted Collapse circle
+            Box(
                 modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 0.dp, top = 0.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.End
+                    .align(Alignment.CenterStart)
+                    .graphicsLayer {
+                        scaleX = if (enabled) collapseScale else 1f
+                        scaleY = if (enabled) collapseScale else 1f
+                    }
+                    .size(40.dp)
+                    .interTuneFrostedSegment(
+                        glass = playerGlass,
+                        shape = CircleShape,
+                        containerColor = Color.White.copy(alpha = 0.14f),
+                        filled = false,
+                        idleTintColor = Color.White,
+                    )
+                    .then(
+                        if (enabled) {
+                            Modifier.clickable(
+                                interactionSource = collapseInteractionSource,
+                                indication = null,
+                            ) {
+                                onCollapseClick()
+                            }
+                        } else {
+                            Modifier
+                        },
+                    ),
+                contentAlignment = Alignment.Center,
             ) {
-                SleepTimerTopBadge(
-                    state = state,
-                    onClick = onTimerBadgeClick,
-                    enabled = enabled,
-                    colorScheme = colorScheme
+                Image(
+                    painter = painterResource(id = R.drawable.ic_collapse),
+                    contentDescription = stringResource(R.string.collapse_player),
+                    modifier = Modifier.size(20.dp),
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+            }
 
+            // Right frosted More circle
+            Row(
+                modifier = Modifier.align(Alignment.CenterEnd),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.End,
+            ) {
                 Box(
                     modifier = Modifier
                         .graphicsLayer {
@@ -188,19 +169,27 @@ fun PlayerToolbar(
                             scaleY = if (enabled) moreScale else 1f
                         }
                         .size(40.dp)
-                        .then(circleButtonGlassModifier)
+                        .interTuneFrostedSegment(
+                            glass = playerGlass,
+                            shape = CircleShape,
+                            containerColor = Color.White.copy(alpha = 0.14f),
+                            filled = false,
+                            idleTintColor = Color.White,
+                        )
                         .then(
                             if (enabled) {
                                 Modifier.clickable(
                                     interactionSource = moreInteractionSource,
-                                    indication = null
+                                    indication = null,
                                 ) {
                                     haptics.click()
                                     onMoreClick()
                                 }
-                            } else Modifier
+                            } else {
+                                Modifier
+                            },
                         ),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
                     Box(modifier = Modifier.size(24.dp)) {
                         Image(
@@ -208,47 +197,18 @@ fun PlayerToolbar(
                             contentDescription = stringResource(R.string.more_options),
                             modifier = Modifier
                                 .size(20.dp)
-                                .align(Alignment.Center)
+                                .align(Alignment.Center),
                         )
                         if (hasUpdate) {
                             Box(
                                 modifier = Modifier
                                     .size(7.dp)
                                     .align(Alignment.TopEnd)
-                                    .background(colorScheme.error, RoundedCornerShape(50))
+                                    .background(colorScheme.error, RoundedCornerShape(50)),
                             )
                         }
                     }
                 }
-            }
-
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(start = 0.dp, top = 0.dp)
-                    .graphicsLayer {
-                        scaleX = if (enabled) collapseScale else 1f
-                        scaleY = if (enabled) collapseScale else 1f
-                    }
-                    .size(40.dp)
-                    .then(circleButtonGlassModifier)
-                    .then(
-                        if (enabled) {
-                            Modifier.clickable(
-                                interactionSource = collapseInteractionSource,
-                                indication = null
-                            ) {
-                                onCollapseClick()
-                            }
-                        } else Modifier
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_collapse),
-                    contentDescription = stringResource(R.string.collapse_player),
-                    modifier = Modifier.size(20.dp)
-                )
             }
         }
     }
@@ -260,7 +220,7 @@ fun SleepTimerTopBadge(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    colorScheme: ColorScheme = MaterialTheme.colorScheme
+    colorScheme: ColorScheme = MaterialTheme.colorScheme,
 ) {
     val totalSecs = state.sleepTimerRemainingSeconds
     if (totalSecs == null || totalSecs <= 0) return
@@ -276,10 +236,9 @@ fun SleepTimerTopBadge(
     val scale by animateFloatAsState(
         targetValue = if (isPressed && enabled) 0.90f else 1f,
         animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium),
-        label = "BadgeBounce"
+        label = "BadgeBounce",
     )
 
-    val badgeColor = Color(state.vibrantColor)
     val playerGlass = rememberPlayerGlassSpec()
 
     Box(
@@ -290,11 +249,13 @@ fun SleepTimerTopBadge(
                     Modifier.clickable(
                         interactionSource = interactionSource,
                         indication = null,
-                        onClick = onClick
+                        onClick = onClick,
                     )
-                } else Modifier
+                } else {
+                    Modifier
+                },
             ),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
     ) {
         Row(
             modifier = Modifier
@@ -302,39 +263,28 @@ fun SleepTimerTopBadge(
                     scaleX = scale
                     scaleY = scale
                 }
-                .then(
-                    if (playerGlass != null) {
-                        Modifier.interTuneLiquidGlass(
-                            glass = playerGlass,
-                            shape = CircleShape,
-                            tint = badgeColor.copy(alpha = 0.24f),
-                            refractionHeight = 7.dp,
-                            refractionAmount = 14.dp,
-                            chromaticAberration = false,
-                        )
-                    } else {
-                        Modifier
-                            .clip(CircleShape)
-                            .background(badgeColor.copy(alpha = 0.15f))
-                            .border(1.dp, badgeColor.copy(alpha = 0.3f), CircleShape)
-                    },
+                .interTuneFrostedSegment(
+                    glass = playerGlass,
+                    shape = CircleShape,
+                    containerColor = MaterialTheme.colorScheme.tertiary,
+                    filled = true,
                 )
-                .padding(horizontal = 8.dp, vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_sleep_timer),
                 contentDescription = null,
-                tint = badgeColor,
-                modifier = Modifier.size(14.dp)
+                tint = MaterialTheme.colorScheme.onTertiary,
+                modifier = Modifier.size(13.dp),
             )
             Spacer(modifier = Modifier.width(4.dp))
             Text(
                 text = text,
-                color = colorScheme.onSurface.copy(alpha = 0.9f),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = LocalArchiveTuneFontFamily.current
+                color = MaterialTheme.colorScheme.onTertiary,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = LocalArchiveTuneFontFamily.current,
             )
         }
     }

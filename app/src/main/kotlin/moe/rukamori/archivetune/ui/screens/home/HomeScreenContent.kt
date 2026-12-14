@@ -8,6 +8,7 @@ package moe.rukamori.archivetune.ui.screens.home
 
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -40,6 +41,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.platform.LocalContext
@@ -424,33 +426,23 @@ private fun HomeLiquidGlassPill(
         if (selected) {
             activeContainerColor
         } else {
-            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.56f)
+            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.80f)
         }
     val contentColor =
         if (selected) {
             activeContentColor
         } else {
-            MaterialTheme.colorScheme.onSurface
-        }
-    val tintColor =
-        if (selected) {
-            activeTintColor
-        } else {
-            MaterialTheme.colorScheme.primary
+            MaterialTheme.colorScheme.onSurfaceVariant
         }
 
     Row(
         modifier =
             Modifier
-                .height(34.dp)
-                .liquidGlass(
-                    shape = CircleShape,
-                    containerColor = containerColor,
-                    tintColor = tintColor,
-                    strokeWidth = 0.9.dp,
-                )
+                .height(36.dp)
+                .clip(CircleShape)
+                .background(containerColor, CircleShape)
                 .clickable(onClick = onClick)
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(

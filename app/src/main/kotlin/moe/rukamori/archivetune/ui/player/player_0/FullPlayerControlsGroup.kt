@@ -295,6 +295,8 @@ internal fun FullPlayerControlsGroup(
                 state = state,
                 onAction = onAction,
                 onOpenQueue = onOpenQueue,
+                onOpenSleepTimer = { onOpenSettingsMenu(PlayerMenuScreen.SLEEP_TIMER) },
+                onOpenMore = { onOpenSettingsMenu(PlayerMenuScreen.SETTINGS) },
                 enabled = isBottomBarInteractive,
             )
         }
