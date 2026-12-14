@@ -25,7 +25,9 @@ import androidx.compose.ui.unit.dp
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.ui.state.PlayerUiState
 import moe.rukamori.archivetune.ui.theme.LocalLiquidGlassConfig
+import moe.rukamori.archivetune.ui.theme.interTuneLiquidGlass
 import moe.rukamori.archivetune.ui.theme.liquidGlass
+import moe.rukamori.archivetune.ui.theme.rememberPlayerGlassSpec
 
 private val ButtonClickAreaSize = 48.dp
 private val BottomBarIconSize = 28.dp
@@ -88,6 +90,7 @@ private fun AiryIconButton(
     onClick: () -> Unit
 ) {
     val liquidGlass = LocalLiquidGlassConfig.current
+    val playerGlass = rememberPlayerGlassSpec()
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -97,7 +100,16 @@ private fun AiryIconButton(
     )
 
     val glassModifier =
-        if (liquidGlass.enabled) {
+        if (playerGlass != null) {
+            Modifier.interTuneLiquidGlass(
+                glass = playerGlass,
+                shape = CircleShape,
+                tint = if (isActive) accentColor.copy(alpha = 0.34f) else Color.White.copy(alpha = 0.14f),
+                refractionHeight = 10.dp,
+                refractionAmount = 20.dp,
+                chromaticAberration = true,
+            )
+        } else if (liquidGlass.enabled) {
             Modifier.liquidGlass(
                 shape = CircleShape,
                 containerColor = if (isActive) accentColor.copy(alpha = 0.28f) else Color.White.copy(alpha = 0.10f),

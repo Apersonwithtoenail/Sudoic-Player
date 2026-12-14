@@ -66,11 +66,8 @@ fun ItemThumbnail(
     cropToSquare: Boolean? = null,
 ) {
     val context = LocalContext.current
-    val density = LocalDensity.current
-    val targetDim = if (cropToSquare != null) 200 else 544
-    val targetSizePx = with(density) {
-        if (cropToSquare != null) ListThumbnailSize.roundToPx() else 544.dp.roundToPx()
-    }
+    val targetDim = if (cropToSquare != null) 224 else 384
+    val targetSizePx = targetDim
     val cropThumbnailToSquare = cropToSquare ?: rememberPreference(CropThumbnailToSquareKey, false).value
     val isYouTubeThumb = thumbnailUrl?.contains("ytimg.com", ignoreCase = true) == true
     val shouldApplySquareCrop = cropThumbnailToSquare && isYouTubeThumb && kotlin.math.abs(thumbnailRatio - 1f) < 0.001f
@@ -343,12 +340,13 @@ fun PlaylistThumbnail(
         }
 
         1 -> {
+            val cappedPx = sizePx.coerceAtMost(360)
             val request =
-                remember(thumbnails, sizePx) {
+                remember(thumbnails, cappedPx) {
                     ImageRequest
                         .Builder(context)
-                        .data(thumbnails[0].resize((sizePx * 1.5).toInt(), (sizePx * 1.5).toInt()))
-                        .size(sizePx, sizePx)
+                        .data(thumbnails[0].resize(cappedPx, cappedPx))
+                        .size(cappedPx, cappedPx)
                         .allowHardware(true)
                         .build()
                 }
@@ -376,13 +374,13 @@ fun PlaylistThumbnail(
                     Alignment.BottomStart,
                     Alignment.BottomEnd,
                 ).fastForEachIndexed { index, alignment ->
-                    val halfPx = (sizePx / 2).coerceAtLeast(1)
+                    val halfPx = (sizePx / 2).coerceIn(1, 200)
                     val url = thumbnails.getOrNull(index)
                     val request =
                         remember(url, halfPx) {
                             ImageRequest
                                 .Builder(context)
-                                .data(url?.resize((halfPx * 1.5).toInt(), (halfPx * 1.5).toInt()))
+                                .data(url?.resize(halfPx, halfPx))
                                 .size(halfPx, halfPx)
                                 .allowHardware(true)
                                 .build()

@@ -27,7 +27,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import moe.rukamori.archivetune.ui.theme.LocalLiquidGlassConfig
+import moe.rukamori.archivetune.ui.theme.interTuneLiquidGlass
 import moe.rukamori.archivetune.ui.theme.liquidGlass
+import moe.rukamori.archivetune.ui.theme.rememberPlayerGlassSpec
 
 internal object CapsuleDefaults {
     val Shape: Shape = RoundedCornerShape(24.dp)
@@ -55,6 +57,7 @@ internal fun OverlayCapsuleShell(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val liquidGlass = LocalLiquidGlassConfig.current
+    val playerGlass = rememberPlayerGlassSpec()
     val capsuleColor = if (isBlurBackgroundEnabled) Color.Black else Color(darkMutedColor)
     val topPadding = CapsuleDefaults.topPadding()
 
@@ -76,7 +79,16 @@ internal fun OverlayCapsuleShell(
                 }
             )
             .then(
-                if (liquidGlass.enabled) {
+                if (playerGlass != null) {
+                    Modifier.interTuneLiquidGlass(
+                        glass = playerGlass,
+                        shape = CapsuleDefaults.Shape,
+                        tint = if (isBlurBackgroundEnabled) Color.Black.copy(alpha = 0.36f) else Color(darkMutedColor).copy(alpha = 0.52f),
+                        refractionHeight = 12.dp,
+                        refractionAmount = 24.dp,
+                        chromaticAberration = true,
+                    )
+                } else if (liquidGlass.enabled) {
                     Modifier.liquidGlass(
                         shape = CapsuleDefaults.Shape,
                         containerColor = if (isBlurBackgroundEnabled) Color.Black.copy(alpha = 0.56f) else Color(darkMutedColor).copy(alpha = 0.80f),
@@ -90,7 +102,7 @@ internal fun OverlayCapsuleShell(
     ) {
         content()
 
-        if (isBlurBackgroundEnabled && !liquidGlass.enabled) {
+        if (isBlurBackgroundEnabled && !liquidGlass.enabled && playerGlass == null) {
             Box(
                 modifier = Modifier
                     .matchParentSize()

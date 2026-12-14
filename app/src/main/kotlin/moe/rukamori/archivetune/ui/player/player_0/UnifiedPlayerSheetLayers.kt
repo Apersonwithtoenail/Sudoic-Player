@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -17,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.flow.StateFlow
 import moe.rukamori.archivetune.constants.FloatingToolbarHorizontalPadding
 import moe.rukamori.archivetune.ui.player.player_0.buttons.PlayerAction
@@ -26,6 +29,9 @@ import moe.rukamori.archivetune.ui.player.player_0.sett.PlayerMenuScreen
 import moe.rukamori.archivetune.ui.state.PlayerUiState
 import moe.rukamori.archivetune.ui.state.QueueUiState
 import moe.rukamori.archivetune.ui.state.UpdateState
+import moe.rukamori.archivetune.ui.theme.LocalLiquidGlassConfig
+import moe.rukamori.archivetune.ui.theme.LocalPlayerBackdrop
+import moe.rukamori.archivetune.ui.theme.supportsRefractiveLiquidGlass
 
 @Composable
 internal fun UnifiedPlayerSheetLayers(
@@ -57,6 +63,13 @@ internal fun UnifiedPlayerSheetLayers(
 ) {
     val density = LocalDensity.current.density
     val canvasState = rememberPlayerCanvasState(state.trackUrl, state.title, state.artist)
+    val liquidGlass = LocalLiquidGlassConfig.current
+    val playerBackdrop = rememberLayerBackdrop()
+    val usePlayerRefractiveGlass by remember(liquidGlass.enabled) {
+        derivedStateOf {
+            liquidGlass.enabled && supportsRefractiveLiquidGlass() && expansionFractionProvider() > 0.15f
+        }
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         Box(
@@ -65,6 +78,13 @@ internal fun UnifiedPlayerSheetLayers(
                 .graphicsLayer {
                     alpha = expansionFractionProvider().coerceIn(0f, 1f)
                 }
+                .then(
+                    if (usePlayerRefractiveGlass) {
+                        Modifier.layerBackdrop(playerBackdrop)
+                    } else {
+                        Modifier
+                    },
+                )
         ) {
             PlayerBackgroundLayers(
                 state = state,
@@ -112,6 +132,9 @@ internal fun UnifiedPlayerSheetLayers(
         }
 
         if (hasTrack) {
+            CompositionLocalProvider(
+                LocalPlayerBackdrop provides if (usePlayerRefractiveGlass) playerBackdrop else null,
+            ) {
             val isFullPlayerMounted by remember {
                 derivedStateOf { expansionFractionProvider() > 0.005f }
             }
@@ -193,6 +216,7 @@ internal fun UnifiedPlayerSheetLayers(
                     onMoreQueueClick = onMoreQueueClick,
                     dragHandler = dragHandler,
                 )
+            }
             }
         }
     }

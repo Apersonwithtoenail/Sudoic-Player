@@ -43,7 +43,9 @@ import moe.rukamori.archivetune.ui.screens.Screens
 import moe.rukamori.archivetune.ui.settings.SettingsDimensions
 import moe.rukamori.archivetune.ui.theme.LocalLiquidGlassConfig
 import moe.rukamori.archivetune.ui.theme.glassStroke
+import moe.rukamori.archivetune.ui.theme.interTuneLiquidGlass
 import moe.rukamori.archivetune.ui.theme.liquidGlassOverlay
+import moe.rukamori.archivetune.ui.theme.rememberAppGlassSpec
 
 internal object NavBarColors {
     @Composable
@@ -81,6 +83,7 @@ fun FloatingNavigationToolbar(
     val hasOverflow = false
     val containerColor = NavBarColors.container(pureBlack)
     val liquidGlass = LocalLiquidGlassConfig.current
+    val appGlass = rememberAppGlassSpec()
 
     val baseTintAlpha = if (pureBlack) SettingsDimensions.HazePureBlackTintAlpha else SettingsDimensions.HazeDefaultTintAlpha
     val fixedTintAlpha =
@@ -153,7 +156,21 @@ fun FloatingNavigationToolbar(
             .navigationShapeShadow(capsuleShape, shadowPaint)
             .clip(capsuleShape)
             .then(
-                if (hazeState != null && blurNavBar && blurEnabled) {
+                if (appGlass != null && blurEnabled) {
+                    Modifier.interTuneLiquidGlass(
+                        glass = appGlass,
+                        shape = capsuleShape,
+                        tint =
+                            if (pureBlack) {
+                                Color.Black.copy(alpha = appGlass.tintAlpha(min = 0.52f, max = 0.92f))
+                            } else {
+                                appGlass.tint(elevation = 6.dp, min = 0.44f, max = 0.90f)
+                            },
+                        refractionHeight = 14.dp,
+                        refractionAmount = 28.dp,
+                        chromaticAberration = true,
+                    )
+                } else if (hazeState != null && blurNavBar && blurEnabled) {
                     Modifier.hazeBlur(
                         input = HazeInput.Sources(hazeState),
                         style = hazeStyle,
@@ -170,7 +187,9 @@ fun FloatingNavigationToolbar(
                 },
             )
             .then(
-                if (liquidGlass.enabled) {
+                if (appGlass != null && blurEnabled) {
+                    Modifier
+                } else if (liquidGlass.enabled) {
                     Modifier.liquidGlassOverlay(
                         shape = capsuleShape,
                         strokeWidth = 1.1.dp,

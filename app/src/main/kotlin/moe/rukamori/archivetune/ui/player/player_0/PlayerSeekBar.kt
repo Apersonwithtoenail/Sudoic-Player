@@ -39,7 +39,9 @@ import moe.rukamori.archivetune.ui.player.player_0.buttons.SleepTimerTopBadge
 import moe.rukamori.archivetune.ui.state.PlayerUiState
 import moe.rukamori.archivetune.ui.theme.LocalArchiveTuneFontFamily
 import moe.rukamori.archivetune.ui.theme.LocalLiquidGlassConfig
+import moe.rukamori.archivetune.ui.theme.interTuneLiquidGlass
 import moe.rukamori.archivetune.ui.theme.liquidGlass
+import moe.rukamori.archivetune.ui.theme.rememberPlayerGlassSpec
 import moe.rukamori.archivetune.utils.TimeUtils
 import moe.rukamori.archivetune.utils.rememberPreference
 import kotlinx.coroutines.flow.StateFlow
@@ -299,6 +301,7 @@ fun PlayerSeekBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                     val liquidGlass = LocalLiquidGlassConfig.current
+                    val playerGlass = rememberPlayerGlassSpec()
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -315,7 +318,16 @@ fun PlayerSeekBar(
                                 fontSize = 10.sp,
                                 modifier = Modifier
                                     .then(
-                                        if (liquidGlass.enabled) {
+                                        if (playerGlass != null) {
+                                            Modifier.interTuneLiquidGlass(
+                                                glass = playerGlass,
+                                                shape = CircleShape,
+                                                tint = Color.White.copy(alpha = 0.14f),
+                                                refractionHeight = 6.dp,
+                                                refractionAmount = 14.dp,
+                                                chromaticAberration = false,
+                                            )
+                                        } else if (liquidGlass.enabled) {
                                             Modifier.liquidGlass(
                                                 shape = CircleShape,
                                                 containerColor = Color(0x1EFFFFFF),
@@ -350,7 +362,16 @@ fun PlayerSeekBar(
                             fontSize = 10.sp,
                             modifier = Modifier
                                 .then(
-                                    if (liquidGlass.enabled) {
+                                    if (playerGlass != null) {
+                                        Modifier.interTuneLiquidGlass(
+                                            glass = playerGlass,
+                                            shape = CircleShape,
+                                            tint = if (hasActiveDsp) animatedAccentColor.copy(alpha = 0.38f) else Color.White.copy(alpha = 0.14f),
+                                            refractionHeight = 6.dp,
+                                            refractionAmount = 14.dp,
+                                            chromaticAberration = false,
+                                        )
+                                    } else if (liquidGlass.enabled) {
                                         Modifier.liquidGlass(
                                             shape = CircleShape,
                                             containerColor = if (hasActiveDsp) animatedAccentColor.copy(alpha = 0.34f) else Color(0x1EFFFFFF),

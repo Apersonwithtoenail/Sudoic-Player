@@ -13,15 +13,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.valentinilk.shimmer.LocalShimmerTheme
 import moe.rukamori.archivetune.LocalAnimationsDisabled
 import moe.rukamori.archivetune.LocalMarqueeEnabled
@@ -51,6 +56,9 @@ import moe.rukamori.archivetune.ui.main.LocalSyncUtils
 import moe.rukamori.archivetune.ui.player.host.PlayerOverlayHost
 import moe.rukamori.archivetune.ui.system.SystemBarController
 import moe.rukamori.archivetune.ui.system.rememberBarScrollVisibility
+import moe.rukamori.archivetune.ui.theme.LocalAppBackdrop
+import moe.rukamori.archivetune.ui.theme.LocalLiquidGlassConfig
+import moe.rukamori.archivetune.ui.theme.supportsRefractiveLiquidGlass
 import moe.rukamori.archivetune.ui.utils.LocalGlobalVisibility
 import moe.rukamori.archivetune.ui.utils.LocalPlayerIsExpanded
 import moe.rukamori.archivetune.utils.SyncUtils
@@ -155,49 +163,79 @@ fun ScaffoldShell(
 
                 val scaffoldHazeState = rememberScaffoldHazeState(blurNavBar = appState.blurNavBar)
                 val barScrollVisibility = rememberBarScrollVisibility()
+                val liquidGlassConfig = LocalLiquidGlassConfig.current
+                val surfaceColorState = rememberUpdatedState(if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface)
+                val useRefractiveBackdrop =
+                    liquidGlassConfig.enabled &&
+                        supportsRefractiveLiquidGlass() &&
+                        !appState.useRail &&
+                        !appState.playerBottomSheetState.isExpanded
+                val appBackdropOnDraw = remember {
+                    val draw: ContentDrawScope.() -> Unit = {
+                        drawRect(surfaceColorState.value)
+                        drawContent()
+                    }
+                    draw
+                }
+                val appBackdrop = rememberLayerBackdrop(onDraw = appBackdropOnDraw)
 
                 Box(
                     modifier = Modifier.fillMaxSize().nestedScroll(barScrollVisibility.nestedScrollConnection),
                 ) {
-                    ScaffoldChrome(
-                        appState = appState,
-                        navController = navController,
-                        scaffoldHazeState = scaffoldHazeState,
-                        pureBlack = pureBlack,
-                        splashDone = splashDone,
-                        disableAnimations = disableAnimations,
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .then(
+                                if (useRefractiveBackdrop) {
+                                    Modifier.layerBackdrop(appBackdrop)
+                                } else {
+                                    Modifier
+                                },
+                            ),
                     ) {
-                        CompositionLocalProvider(LocalScaffoldHazeState provides scaffoldHazeState.effectiveHazeState) {
-                            ScaffoldBody(
-                                navController = navController,
-                                appState = appState,
-                                scaffoldHazeState = scaffoldHazeState,
-                                updateChannel = updateChannel,
-                                playerExpansionFraction = playerExpansionFraction,
-                            )
+                        ScaffoldChrome(
+                            appState = appState,
+                            navController = navController,
+                            scaffoldHazeState = scaffoldHazeState,
+                            pureBlack = pureBlack,
+                            splashDone = splashDone,
+                            disableAnimations = disableAnimations,
+                        ) {
+                            CompositionLocalProvider(LocalScaffoldHazeState provides scaffoldHazeState.effectiveHazeState) {
+                                ScaffoldBody(
+                                    navController = navController,
+                                    appState = appState,
+                                    scaffoldHazeState = scaffoldHazeState,
+                                    updateChannel = updateChannel,
+                                    playerExpansionFraction = playerExpansionFraction,
+                                )
+                            }
                         }
                     }
 
-                    PlayerOverlayHost(
-                        modifier = Modifier.fillMaxSize(),
-                        navController = navController,
-                        sheetState = appState.playerBottomSheetState,
-                        shouldShowNav = appState.shouldShowNavigationBar,
-                        isYearInMusic = appState.isYearInMusicScreen,
-                        useRail = appState.useRail,
-                        hazeState = scaffoldHazeState.effectiveHazeState,
-                        blurRadius = appState.blurRadius,
-                        pureBlack = pureBlack,
-                        playerViewModel = playerViewModel,
-                        blurNavBar = appState.blurNavBar,
-                        homeViewModel = appState.homeViewModel,
-                        systemBarController = systemBarController,
-                        window = activity.window,
-                        aodModeLaunchRequestCount = aodModeLaunchRequestCount,
-                        onResetAodLaunchRequestCount = onResetAodLaunchRequestCount,
-                        useDarkTheme = useDarkTheme,
-                        shouldShowHomeShuffleButton = appState.shouldShowHomeShuffleButton,
-                        navigationItems = appState.navigationItems,
+                    CompositionLocalProvider(
+                        LocalAppBackdrop provides if (useRefractiveBackdrop) appBackdrop else null,
+                    ) {
+                        PlayerOverlayHost(
+                            modifier = Modifier.fillMaxSize(),
+                            navController = navController,
+                            sheetState = appState.playerBottomSheetState,
+                            shouldShowNav = appState.shouldShowNavigationBar,
+                            isYearInMusic = appState.isYearInMusicScreen,
+                            useRail = appState.useRail,
+                            hazeState = scaffoldHazeState.effectiveHazeState,
+                            blurRadius = appState.blurRadius,
+                            pureBlack = pureBlack,
+                            playerViewModel = playerViewModel,
+                            blurNavBar = appState.blurNavBar,
+                            homeViewModel = appState.homeViewModel,
+                            systemBarController = systemBarController,
+                            window = activity.window,
+                            aodModeLaunchRequestCount = aodModeLaunchRequestCount,
+                            onResetAodLaunchRequestCount = onResetAodLaunchRequestCount,
+                            useDarkTheme = useDarkTheme,
+                            shouldShowHomeShuffleButton = appState.shouldShowHomeShuffleButton,
+                            navigationItems = appState.navigationItems,
                         navBackStackEntry = appState.navBackStackEntry,
                         handlePrimaryNavigationClick = appState.handlePrimaryNavigationClick,
                         onSearchItemDoubleClick = {
@@ -210,6 +248,7 @@ fun ScaffoldShell(
                         onExpansionFraction = onExpansionFraction,
                         scrollVisibilityFactor = barScrollVisibility.scrollVisibilityFactor,
                     )
+                    }
 
                     GlobalDialogsHost(
                         navController = navController,

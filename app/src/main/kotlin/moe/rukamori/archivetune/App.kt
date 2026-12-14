@@ -33,6 +33,7 @@ import moe.rukamori.archivetune.cipher.CipherEngineType
 import moe.rukamori.archivetune.constants.*
 import moe.rukamori.archivetune.innertube.YouTube
 import moe.rukamori.archivetune.innertube.models.YouTubeLocale
+import moe.rukamori.archivetune.innertube.pages.NewPipeUtils
 import moe.rukamori.archivetune.kugou.KuGou
 import moe.rukamori.archivetune.lastfm.LastFM
 import moe.rukamori.archivetune.lyrics.SharedLyricsEngine
@@ -111,6 +112,7 @@ class App :
     }
 
     private fun initializeCriticalSync() {
+        NewPipeUtils.initCache(cacheDir.resolve("newpipe-http"))
         ProxyAuth.init()
         CanvasArtworkPlaybackCache.init(this)
         CipherBootstrap.init(this, CipherEngineType.QUICKJS)

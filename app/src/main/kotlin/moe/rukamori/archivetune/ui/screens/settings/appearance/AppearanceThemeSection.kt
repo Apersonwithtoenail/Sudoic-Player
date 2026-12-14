@@ -148,8 +148,8 @@ fun AppearanceThemeSection(
 
         item {
             SwitchPreference(
-                title = { Text("Liquid Glass UI") },
-                description = "Frosted translucent glass dock, player capsules, pills, and cards with specular rim lighting",
+                title = { Text("Liquid Glass UI (InterTune Engine)") },
+                description = "Real GPU refractive lens glass dock, mini-player, and full-player capsules (Android 13+)",
                 icon = { Icon(painterResource(R.drawable.auto_awesome), null, modifier = Modifier.size(24.dp)) },
                 checked = liquidGlassEnabled,
                 onCheckedChange = onLiquidGlassEnabledChange,
@@ -157,7 +157,7 @@ fun AppearanceThemeSection(
         }
 
         item(visible = liquidGlassEnabled) {
-            val intensityPercent = (liquidGlassIntensity.coerceIn(0.30f, 1.0f) * 100f).roundToInt()
+            val intensityPercent = (liquidGlassIntensity.coerceIn(0.0f, 1.0f) * 100f).roundToInt()
             Column(
                 modifier =
                     Modifier
@@ -169,7 +169,7 @@ fun AppearanceThemeSection(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Glass Intensity",
+                        text = "Glass Refraction Intensity",
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier.weight(1f),
@@ -181,9 +181,9 @@ fun AppearanceThemeSection(
                     )
                 }
                 Slider(
-                    value = liquidGlassIntensity.coerceIn(0.30f, 1.0f),
+                    value = liquidGlassIntensity.coerceIn(0.0f, 1.0f),
                     onValueChange = onLiquidGlassIntensityChange,
-                    valueRange = 0.30f..1.0f,
+                    valueRange = 0.0f..1.0f,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }

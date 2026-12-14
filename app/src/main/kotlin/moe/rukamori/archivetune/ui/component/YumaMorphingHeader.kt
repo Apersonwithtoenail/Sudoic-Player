@@ -111,7 +111,7 @@ fun YumaMorphingHeader(
         ) {
             AsyncImage(
                 model = if (type == HeaderType.ARTIST) {
-                    imageUrl?.resize(1080, 1080).orEmpty()
+                    imageUrl?.resize(544, 544).orEmpty()
                 } else {
                     imageUrl.orEmpty()
                 },

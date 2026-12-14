@@ -45,10 +45,10 @@ fun darkYumaColorScheme(
 @Immutable
 data class LiquidGlassConfig(
     val enabled: Boolean = true,
-    val intensity: Float = 0.75f,
+    val intensity: Float = 0.85f,
 ) {
     val clampedIntensity: Float
-        get() = intensity.coerceIn(0.30f, 1.0f)
+        get() = intensity.coerceIn(0.0f, 1.0f)
 }
 
 val LocalLiquidGlassConfig = staticCompositionLocalOf { LiquidGlassConfig() }

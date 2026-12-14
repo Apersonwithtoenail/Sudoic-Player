@@ -162,7 +162,7 @@ fun YumaApp(
     val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
     val pureBlack = pureBlackEnabled && useDarkTheme
     val liquidGlassEnabled by rememberPreference(LiquidGlassEnabledKey, defaultValue = true)
-    val liquidGlassIntensity by rememberPreference(LiquidGlassIntensityKey, defaultValue = 0.75f)
+    val liquidGlassIntensity by rememberPreference(LiquidGlassIntensityKey, defaultValue = 0.85f)
     val liquidGlassConfig =
         remember(liquidGlassEnabled, liquidGlassIntensity) {
             LiquidGlassConfig(

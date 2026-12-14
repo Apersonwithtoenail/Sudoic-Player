@@ -39,6 +39,7 @@ import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
 import moe.rukamori.archivetune.constants.BlurNavBarKey
 import moe.rukamori.archivetune.ui.settings.SettingsDimensions
+import moe.rukamori.archivetune.ui.theme.LocalAppBackdrop
 import moe.rukamori.archivetune.ui.theme.LocalLiquidGlassConfig
 import moe.rukamori.archivetune.utils.rememberPreference
 
@@ -101,6 +102,19 @@ internal fun Modifier.playerSheetBackdrop(
 ): Modifier = this.composed {
     val (blurNavBarPref) = rememberPreference(BlurNavBarKey, defaultValue = true)
     val effectiveBlurNavBar = blurNavBar ?: blurNavBarPref
+    val liquidGlass = LocalLiquidGlassConfig.current
+    val hasRefractiveMiniGlass = liquidGlass.enabled && LocalAppBackdrop.current != null
+
+    val currentProvider by rememberUpdatedState(expansionFractionProvider)
+    val isMiniRefractiveActive by remember(hasRefractiveMiniGlass) {
+        derivedStateOf { hasRefractiveMiniGlass && currentProvider() < 0.25f }
+    }
+
+    if (isMiniRefractiveActive) {
+        // PlayerSheetScaffold draws InterTune's kyant.backdrop refractive Liquid Glass directly
+        // at the exact mini-player capsule bounds; leave the inner layer transparent so the lens refracts cleanly.
+        return@composed Modifier
+    }
 
     val baseBackground = if (pureBlack) {
         Modifier.background(Color.Black)
@@ -109,7 +123,6 @@ internal fun Modifier.playerSheetBackdrop(
     }
 
     if (hazeState != null && !pureBlack && effectiveBlurNavBar) {
-        val currentProvider by rememberUpdatedState(expansionFractionProvider)
         val isBlurEnabled by remember {
             derivedStateOf { currentProvider() < 0.99f }
         }
@@ -135,7 +148,13 @@ internal fun Modifier.playerSheetGlassBorder(
     density: Density,
 ): Modifier = this.composed {
     val liquidGlass = LocalLiquidGlassConfig.current
+    val hasRefractiveBackdrop = liquidGlass.enabled && LocalAppBackdrop.current != null
     val primaryTint = MaterialTheme.colorScheme.primary
+
+    if (hasRefractiveBackdrop) {
+        // kyant.backdrop's lens(depthEffect = true) renders its own realistic 3D glass rim.
+        return@composed Modifier
+    }
 
     Modifier.drawWithCache {
         val isLiquid = liquidGlass.enabled

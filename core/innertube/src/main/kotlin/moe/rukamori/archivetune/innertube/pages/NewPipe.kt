@@ -16,6 +16,7 @@ import moe.rukamori.archivetune.innertube.models.response.PlayerResponse
 import moe.rukamori.archivetune.cipher.CipherBridge
 import moe.rukamori.archivetune.cipher.CipherEngineType
 import moe.rukamori.archivetune.cipher.CipherTrace
+import okhttp3.Cache
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -26,22 +27,32 @@ import org.schabi.newpipe.extractor.downloader.Response
 import org.schabi.newpipe.extractor.exceptions.ParsingException
 import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
 import org.schabi.newpipe.extractor.services.youtube.YoutubeJavaScriptPlayerManager
+import java.io.File
 import java.io.IOException
 import java.net.Proxy
 import java.util.concurrent.TimeUnit
 
 private class NewPipeDownloaderImpl(
     proxy: Proxy?,
+    cacheDir: File? = null,
 ) : Downloader() {
     private val client =
         OkHttpClient
             .Builder()
             .proxy(proxy ?: Proxy.NO_PROXY)
+            .apply {
+                if (cacheDir != null) {
+                    runCatching {
+                        cacheDir.mkdirs()
+                        cache(Cache(cacheDir, 10L * 1024L * 1024L))
+                    }
+                }
+            }
             .retryOnConnectionFailure(true)
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
-            .writeTimeout(30, TimeUnit.SECONDS)
-            .callTimeout(45, TimeUnit.SECONDS)
+            .connectTimeout(6, TimeUnit.SECONDS)
+            .readTimeout(12, TimeUnit.SECONDS)
+            .writeTimeout(12, TimeUnit.SECONDS)
+            .callTimeout(20, TimeUnit.SECONDS)
             .build()
 
     @Throws(IOException::class, ReCaptchaException::class)
@@ -91,8 +102,17 @@ private class NewPipeDownloaderImpl(
 }
 
 object NewPipeUtils {
+    @Volatile
+    private var httpCacheDir: File? = null
+
     init {
-        NewPipe.init(NewPipeDownloaderImpl(YouTube.streamProxy))
+        NewPipe.init(NewPipeDownloaderImpl(YouTube.streamProxy, httpCacheDir))
+    }
+
+    fun initCache(cacheDir: File) {
+        if (httpCacheDir == cacheDir) return
+        httpCacheDir = cacheDir
+        NewPipe.init(NewPipeDownloaderImpl(YouTube.streamProxy, cacheDir))
     }
 
     suspend fun getSignatureTimestamp(videoId: String): Result<Int> {

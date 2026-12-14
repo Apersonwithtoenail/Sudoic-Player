@@ -10,7 +10,6 @@ import moe.rukamori.archivetune.lyrics.model.LyricsEntry
 
 import android.icu.text.Transliterator
 import android.util.LruCache
-import com.atilika.kuromoji.ipadic.Tokenizer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.lang.Character.UnicodeScript
@@ -361,11 +360,6 @@ object Romanizer {
                 ),
         )
 
-    // Lazy initialized Tokenizer
-    private val kuromojiTokenizer: Tokenizer by lazy {
-        Tokenizer()
-    }
-
     private val romanizationCache = LruCache<String, String>(200)
 
     /**
@@ -410,35 +404,25 @@ object Romanizer {
     }
 
     /**
-     * Romanizes Japanese text using Kuromoji Tokenizer and the optimized katakanaToRomaji function.
-     * Runs on Dispatchers.Default for CPU-intensive work.
-     * Expected impact: Faster tokenization due to reused Tokenizer instance and faster
-     * per-token romanization.
+     * Lightweight Japanese Kana -> Romaji converter (replaces the 33 MB kuromoji dictionary).
      */
     suspend fun romanizeJapanese(text: String): String =
         withContext(Dispatchers.Default) {
-            // Use the lazily initialized tokenizer
-            val tokens = kuromojiTokenizer.tokenize(text)
-
-            val romanizedTokens =
-                tokens.mapIndexed { index, token ->
-                    val currentReading =
-                        if (token.reading.isNullOrEmpty() || token.reading == "*") {
-                            token.surface
-                        } else {
-                            token.reading
-                        }
-
-                    // Pass the next token's reading for sokuon handling if applicable
-                    val nextTokenReading =
-                        if (index + 1 < tokens.size) {
-                            tokens[index + 1].reading?.takeIf { it.isNotEmpty() && it != "*" } ?: tokens[index + 1].surface
-                        } else {
-                            null
-                        }
-                    katakanaToRomaji(currentReading, nextTokenReading)
+            val katakana = buildString(text.length) {
+                for (ch in text) {
+                    if (ch in '\u3041'..'\u3096') {
+                        append((ch.code + 0x60).toChar())
+                    } else {
+                        append(ch)
+                    }
                 }
-            romanizedTokens.joinToString(" ")
+            }
+            val words = katakana.split(Regex("\\s+")).filter { it.isNotEmpty() }
+            if (words.isEmpty()) return@withContext ""
+            words.mapIndexed { index, word ->
+                val nextWord = words.getOrNull(index + 1)
+                katakanaToRomaji(word, nextWord)
+            }.joinToString(" ")
         }
 
     /**

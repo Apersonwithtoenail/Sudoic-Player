@@ -17,11 +17,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import moe.rukamori.archivetune.ui.player.host.MiniPlayerDropState
 import moe.rukamori.archivetune.ui.player.player_0.scoped.SheetVerticalDragGestureHandler
 import moe.rukamori.archivetune.ui.player.player_0.scoped.SheetVisualState
 import moe.rukamori.archivetune.ui.player.player_0.scoped.playerSheetVerticalDragGesture
 import moe.rukamori.archivetune.ui.state.PlayerSheetState
+import moe.rukamori.archivetune.ui.theme.interTuneLiquidGlass
+import moe.rukamori.archivetune.ui.theme.rememberAppGlassSpec
 import kotlin.math.roundToInt
 
 @Composable
@@ -41,6 +44,9 @@ internal fun PlayerSheetScaffold(
     dropState: MiniPlayerDropState = MiniPlayerDropState.Default,
     content: @Composable () -> Unit,
 ) {
+    val appGlass = rememberAppGlassSpec()
+    val useMiniRefractiveGlass = appGlass != null && expansionFraction.value < 0.25f
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -77,6 +83,20 @@ internal fun PlayerSheetScaffold(
                     )
                     layout(constraints.maxWidth, targetHeightPx) { placeable.placeRelative(startPaddingPx, 0) }
                 }
+                .then(
+                    if (useMiniRefractiveGlass && appGlass != null) {
+                        Modifier.interTuneLiquidGlass(
+                            glass = appGlass,
+                            shape = pillShape,
+                            tint = appGlass.tint(elevation = 6.dp, min = 0.58f, max = 0.95f),
+                            refractionHeight = 12.dp,
+                            refractionAmount = 24.dp,
+                            chromaticAberration = true,
+                        )
+                    } else {
+                        Modifier
+                    },
+                )
                 .graphicsLayer {
                     shape = pillShape
                     clip = expansionFraction.value < 0.99f

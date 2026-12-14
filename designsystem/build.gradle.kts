@@ -39,6 +39,7 @@ dependencies {
     implementation(libs.graphics.shapes)
     implementation(libs.haze)
     implementation(libs.haze.blur)
+    api(libs.kyant.backdrop)
 
     implementation(libs.palette)
     implementation(libs.google.material)

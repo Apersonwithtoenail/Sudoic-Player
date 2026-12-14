@@ -12,6 +12,7 @@ import coil3.PlatformContext
 import coil3.disk.DiskCache
 import coil3.disk.directory
 import coil3.memory.MemoryCache
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.CachePolicy
 import coil3.request.allowHardware
 import coil3.request.crossfade
@@ -24,7 +25,11 @@ import moe.rukamori.archivetune.storage.StorageFolderKind
 import moe.rukamori.archivetune.storage.StorageLocationRepository
 import moe.rukamori.archivetune.utils.dataStore
 import moe.rukamori.archivetune.utils.get
+import okhttp3.ConnectionPool
+import okhttp3.Dispatcher
+import okhttp3.OkHttpClient
 import java.io.File
+import java.util.concurrent.TimeUnit
 
 internal fun App.createAppImageLoader(context: PlatformContext): ImageLoader {
     val smartTrimmer = dataStore[SmartTrimmerKey] ?: false
@@ -41,14 +46,31 @@ internal fun App.createAppImageLoader(context: PlatformContext): ImageLoader {
         applicationScope.launch(Dispatchers.IO) { trimImageDiskCache(diskCache) }
     }
 
+    val imageOkHttpClient =
+        OkHttpClient
+            .Builder()
+            .dispatcher(
+                Dispatcher().apply {
+                    maxRequests = 64
+                    maxRequestsPerHost = 24
+                },
+            ).connectionPool(ConnectionPool(16, 2, TimeUnit.MINUTES))
+            .connectTimeout(6, TimeUnit.SECONDS)
+            .readTimeout(10, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .build()
+
     return ImageLoader
         .Builder(this)
-        .crossfade(150)
+        .components {
+            add(OkHttpNetworkFetcherFactory(callFactory = { imageOkHttpClient }))
+        }
+        .crossfade(80)
         .allowHardware(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
         .memoryCache {
             MemoryCache
                 .Builder()
-                .maxSizePercent(this, 0.18)
+                .maxSizePercent(this, 0.30)
                 .build()
         }
         .diskCache(diskCache)

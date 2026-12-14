@@ -23,7 +23,9 @@ import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.ui.haptics.rememberYumaHaptics
 import moe.rukamori.archivetune.ui.state.PlayerUiState
 import moe.rukamori.archivetune.ui.theme.LocalLiquidGlassConfig
+import moe.rukamori.archivetune.ui.theme.interTuneLiquidGlass
 import moe.rukamori.archivetune.ui.theme.liquidGlass
+import moe.rukamori.archivetune.ui.theme.rememberPlayerGlassSpec
 
 // =================================================================
 // БЛОК НАСТРОЕК: МЕНЯЙ ЦИФРЫ ТУТ, И ВСЯ КАПСУЛА ПЕРЕПИШЕТСЯ САМА
@@ -66,12 +68,22 @@ fun PlayerControlCapsule(
     ) {
         val capsuleShape = RoundedCornerShape(50)
         val liquidGlass = LocalLiquidGlassConfig.current
+        val playerGlass = rememberPlayerGlassSpec()
 
         Row(
             modifier = Modifier
                 .height(CapsuleHeight)
                 .then(
-                    if (liquidGlass.enabled) {
+                    if (playerGlass != null) {
+                        Modifier.interTuneLiquidGlass(
+                            glass = playerGlass,
+                            shape = capsuleShape,
+                            tint = Color.White.copy(alpha = 0.12f),
+                            refractionHeight = 12.dp,
+                            refractionAmount = 24.dp,
+                            chromaticAberration = true,
+                        )
+                    } else if (liquidGlass.enabled) {
                         Modifier.liquidGlass(
                             shape = capsuleShape,
                             containerColor = Color(0x1EFFFFFF),

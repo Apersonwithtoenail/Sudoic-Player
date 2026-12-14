@@ -77,7 +77,7 @@ fun AppearanceSettings(navController: NavController) {
     val (liquidGlassIntensity, onLiquidGlassIntensityChange) =
         rememberPreference(
             LiquidGlassIntensityKey,
-            defaultValue = 0.75f,
+            defaultValue = 0.85f,
         )
     val (splashOverlayEnabled, onSplashOverlayEnabledChange) =
         rememberPreference(
