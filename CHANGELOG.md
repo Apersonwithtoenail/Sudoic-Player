@@ -1,0 +1,58 @@
+# Changelog
+
+All notable changes to **Sudoic Player** (`com.sudoic.app`) are documented here.
+
+---
+
+## [v3.0.0] — InterTune UI Overhaul (`versionCode = 25`)
+* **Authentic InterTune Optical Liquid Glass:** Removed redundant manual white outlines over `kyant.backdrop` so GPU `lens(depthEffect = true)` renders InterTune's native optical glass rim; added InterTune's connected frosted segment style (`vibrancy() + blur()`, `20dp` outer / `6dp` inner corners).
+* **Floating Glass Top Bar:** Replaced Yuma's top bar on Home/Search/Library with InterTune's `48dp` floating optical glass Search pill + floating Account/Settings circle over a soft top scrim.
+* **Separated Floating Dock & MiniPlayer:** Split Yuma's merged bottom shell into InterTune's standalone `28dp` floating glass Dock + `24dp` floating glass MiniPlayer (`8dp` gap).
+* **InterTune MiniPlayer:** Replaced the spinning CD and wavy circle progress ring with a `48dp` rounded-square cover, crisp title/artist, borderless Prev / Play-Pause / Next buttons, and a `2dp` bottom progress bar.
+* **InterTune Connected Full Player:**
+  * Minimalist top bar with drag handle and frosted Collapse & More buttons.
+  * Connected `[ Share | ♥ Like ]` frosted pill pair next to song metadata.
+  * Airy 5-control transport row featuring InterTune's **Morphing Play/Pause Squircle** (`36dp` circle paused → `18dp` squircle playing) + lit Shuffle/Repeat toggles.
+  * Centered 5-segment Connected Frosted Quick-Action Row (`Queue | Lyrics | EQ | Sleep Timer | More ⋮`) preserving 1-tap access to every Sudoic feature.
+* **Home Quick Controls:** Clean borderless `36dp` pills for `Offline Mode`, `Local & Folders`, and `Smart Taste`.
+
+## [v2.3.0] — Living Blur & Full-Chrome Glass (`versionCode = 24`)
+* Ported InterTune's **Audio-Reactive Living Blur** background (`LivingField` / `LivingBackground`) driven by a zero-allocation 3-band (Bass / Mid / High) PCM tap inside `TenBandEqAudioProcessor`.
+* Added Living Blur enable & color-mode toggles in Appearance and Player Customization settings.
+* Decoupled top bar chrome outside `layerBackdrop(appBackdrop)` for clean zero-recursion glass refraction.
+
+## [v2.2.1] — Liquid Glass Lens Stability Fix (`versionCode = 23`)
+* Fixed `UnsupportedOperationException` on Android 13+ when custom non-`CornerBasedShape` outlines were passed to `kyant.backdrop` `lens()` effects (added shape guard + real `RoundedCornerShape(24.dp)` on the MiniPlayer pill).
+
+## [v2.2.0] — Optical Liquid Glass, Speed & Slim APK (`versionCode = 22`)
+* Integrated `io.github.kyant0:backdrop:1.0.6` for real Android 13+ AGSL optical refractive Liquid Glass.
+* **43% Smaller APK (`~35 MB → 19.25 MB`):** Removed the 33.4 MB `kuromoji-ipadic` dictionary (replaced with pure-Kotlin Kana romanization) and fixed `abiFilters` so unused `x86_64` / `armeabi-v7a` native libraries are no longer bundled into `arm64-v8a` builds.
+* **Major Loading Speedups:** Fixed oversized `1360×1360` cover decode bug, upgraded Coil to HTTP/2 OkHttp (`maxRequests = 64`) with 30% RAM cache, removed scroll-time `Palette` loops from Library cards, added persistent 10 MB OkHttp disk cache for InnerTube/NewPipe, and lowered initial playback buffer to `450ms`.
+
+## [v2.1.0] — Liquid Glass Foundation (`versionCode = 21`)
+* Introduced `LocalLiquidGlassConfig` and DataStore preferences (`LiquidGlassEnabledKey`, `LiquidGlassIntensityKey`) with live UI controls in Appearance and Player Customization.
+
+## [v2.0.0] — InterTune Core Merge (`versionCode = 20`)
+* **1-Tap Offline Mode:** Instant offline browsing/playback switch integrated across Home and playback state.
+* **Local Media Overhaul:** Multi-artist local tag scanner and Folder Tree Browser.
+* **On-Device Smart Taste Engine:** Local listening intelligence for fresher Home recommendations.
+
+## [v1.5.0] — Audio Polish, Lossless Safety & Speed (`versionCode = 19`)
+* Added **Prevent Fake Lossless** passthrough so lossy streams are never bloated into fake FLAC exports.
+* Added **Software Spatial Audio / Crossfeed** and **Per-Device Auto-EQ** switching.
+* Upgraded **Sleep Timer** with 15-second fade-out, *End of Track*, and *End of Queue* modes, plus a Now Playing DSP indicator badge.
+* First wave of network and playback latency optimizations.
+
+## [v1.4.0] — 10-Band Software DSP & AutoEq (`versionCode = 18`)
+* Added **10-band Media3 biquad `AudioProcessor` DSP** (`TenBandEqAudioProcessor`) running cleanly across Bluetooth, wired headphones, and speakers.
+* Added **AutoEq headphone profile search & import** directly inside the Compose Equalizer dialog.
+* Added **Preamp, Clean Volume Boost (`100–200%`), and Soft Limiter** controls wired into DataStore.
+* Permanently hardened GitHub Actions release keystore signing in `app/build.gradle.kts`.
+
+## [v1.3.1] — Storage & Auto-Backup Settings UI (`versionCode = 15`)
+* Exposed **Export Format** (`Original / MP3 / M4A / FLAC / WAV`) and **Download on Wi-Fi Only** toggle in Storage Settings.
+* Added full **Auto-Backup** UI in Backup & Restore (enable toggle, SAF folder picker, schedule, retention, and manual trigger).
+
+## [v1.3.0] — Audio Exporter & Auto-Backup Backend (`versionCode = 14`)
+* Added `SudoicAudioExporter` for exporting downloaded tracks directly to `Music/Sudoic/` in MP3, M4A, FLAC, or WAV.
+* Added Wi-Fi-only download pausing and `SudoicAutoBackupWorker` scheduled background backups.
