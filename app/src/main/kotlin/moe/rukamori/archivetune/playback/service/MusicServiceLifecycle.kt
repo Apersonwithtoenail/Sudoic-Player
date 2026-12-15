@@ -51,12 +51,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import moe.rukamori.archivetune.audiodsp.CrossfadeConfig
+import moe.rukamori.archivetune.audiodsp.CrossfadeCurve
+import moe.rukamori.archivetune.audiodsp.activeCrossfadeCurve
 import moe.rukamori.archivetune.audiodsp.shouldUseLegacyPath
 import moe.rukamori.archivetune.constants.AudioNormalizationKey
+import moe.rukamori.archivetune.constants.AudioNormalizationTargetLufsKey
 import moe.rukamori.archivetune.constants.AudioOffload
 import moe.rukamori.archivetune.constants.AutoStartOnBluetoothKey
 import moe.rukamori.archivetune.constants.AutomixEnabledKey
 import moe.rukamori.archivetune.constants.AutomixTransitionDurationKey
+import moe.rukamori.archivetune.constants.CrossfadeCurveKey
 import moe.rukamori.archivetune.constants.CrossfadeDurationKey
 import moe.rukamori.archivetune.constants.CrossfadeEnabledKey
 import moe.rukamori.archivetune.constants.CrossfadeGaplessKey
@@ -502,6 +506,13 @@ class MusicServiceLifecycle(
                 delegate.updateAudioOffload(effectiveOffload)
             }
 
+        delegate.dataStore.data
+            .map { CrossfadeCurve.fromKey(it[CrossfadeCurveKey]) }
+            .distinctUntilChanged()
+            .collectLatest(scope) { curve ->
+                activeCrossfadeCurve = curve
+            }
+
         combine(delegate.dataStore.data, delegate.togetherSessionState) { prefs, togetherState ->
             val enabled = prefs[CrossfadeEnabledKey] ?: false
             val durationSeconds = prefs[CrossfadeDurationKey] ?: 5f
@@ -556,14 +567,19 @@ class MusicServiceLifecycle(
                 .distinctUntilChanged(),
             delegate.currentFormat,
             delegate.dataStore.data
-                .map { it[AudioNormalizationKey] ?: true }
+                .map { (it[AudioNormalizationKey] ?: true) to ((it[AudioNormalizationTargetLufsKey] ?: -14f).coerceIn(-24f, -8f)) }
                 .distinctUntilChanged(),
-        ) { mediaId, format, normalizeAudio ->
+        ) { mediaId, format, (normalizeAudio, targetLufs) ->
+            if (moe.rukamori.archivetune.playback.audio.audioNormalizationTargetLufs != targetLufs) {
+                moe.rukamori.archivetune.playback.audio.audioNormalizationTargetLufs = targetLufs
+                moe.rukamori.archivetune.playback.audio.audioNormalizationFactorCache.clear()
+            }
             normalizeAudio to delegate.resolveAudioNormalizationFactor(mediaId, format, normalizeAudio)
         }.distinctUntilChanged()
             .collectLatest(scope) { (normalizeAudio, factor) ->
                 delegate.audioNormalizationEnabled = normalizeAudio
                 delegate.normalizeFactor.value = factor
+                delegate.applyEqSettings(delegate.desiredEqSettings.value)
             }
 
         delegate.dataStore.data

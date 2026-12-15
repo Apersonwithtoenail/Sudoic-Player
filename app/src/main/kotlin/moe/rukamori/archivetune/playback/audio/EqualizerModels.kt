@@ -49,12 +49,18 @@ data class EqSettings(
     val softLimiterEnabled: Boolean = true,
     val spatialMode: Int = TenBandEqAudioProcessor.SPATIAL_MODE_OFF,
     val spatialStrength: Int = TenBandEqAudioProcessor.DEFAULT_SPATIAL_STRENGTH,
+    val reverbMixPercent: Int = TenBandEqAudioProcessor.DEFAULT_REVERB_MIX,
+    val reverbRoomSizePercent: Int = TenBandEqAudioProcessor.DEFAULT_REVERB_ROOM_SIZE,
+    val adaptiveLoudnessEnabled: Boolean = false,
+    val targetLufs: Float = TenBandEqAudioProcessor.DEFAULT_TARGET_LUFS.toFloat(),
 ) {
     fun requiresSoftwareDsp(): Boolean =
         enabled ||
             (outputGainEnabled && outputGainMb != 0) ||
             volumeBoostPercent > TenBandEqAudioProcessor.MIN_VOLUME_BOOST_PERCENT ||
-            (spatialMode != TenBandEqAudioProcessor.SPATIAL_MODE_OFF && spatialStrength > 0)
+            (spatialMode != TenBandEqAudioProcessor.SPATIAL_MODE_OFF && spatialStrength > 0) ||
+            reverbMixPercent > 0 ||
+            adaptiveLoudnessEnabled
 }
 
 data class AudioOutputDeviceInfo(

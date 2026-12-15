@@ -17,6 +17,8 @@ import moe.rukamori.archivetune.constants.EqualizerDeviceProfilesJsonKey
 import moe.rukamori.archivetune.constants.EqualizerEnabledKey
 import moe.rukamori.archivetune.constants.EqualizerOutputGainEnabledKey
 import moe.rukamori.archivetune.constants.EqualizerOutputGainMbKey
+import moe.rukamori.archivetune.constants.EqualizerReverbMixKey
+import moe.rukamori.archivetune.constants.EqualizerReverbRoomSizeKey
 import moe.rukamori.archivetune.constants.EqualizerSelectedProfileIdKey
 import moe.rukamori.archivetune.constants.EqualizerSoftLimiterEnabledKey
 import moe.rukamori.archivetune.constants.EqualizerSpatialModeKey
@@ -47,6 +49,10 @@ internal class EqualizerState(
     val setSpatialMode: (Int) -> Unit,
     val spatialStrength: Int,
     val setSpatialStrength: (Int) -> Unit,
+    val reverbMix: Int,
+    val setReverbMix: (Int) -> Unit,
+    val reverbRoomSize: Int,
+    val setReverbRoomSize: (Int) -> Unit,
     val autoSwitchByDevice: Boolean,
     val setAutoSwitchByDevice: (Boolean) -> Unit,
     val deviceProfilesJson: String,
@@ -80,6 +86,10 @@ internal fun rememberEqualizerState(): EqualizerState {
         rememberPreference(EqualizerSpatialModeKey, defaultValue = TenBandEqAudioProcessor.SPATIAL_MODE_OFF)
     val (spatialStrength, setSpatialStrength) =
         rememberPreference(EqualizerSpatialStrengthKey, defaultValue = TenBandEqAudioProcessor.DEFAULT_SPATIAL_STRENGTH)
+    val (reverbMix, setReverbMix) =
+        rememberPreference(EqualizerReverbMixKey, defaultValue = TenBandEqAudioProcessor.DEFAULT_REVERB_MIX)
+    val (reverbRoomSize, setReverbRoomSize) =
+        rememberPreference(EqualizerReverbRoomSizeKey, defaultValue = TenBandEqAudioProcessor.DEFAULT_REVERB_ROOM_SIZE)
     val (autoSwitchByDevice, setAutoSwitchByDevice) = rememberPreference(EqualizerAutoSwitchByDeviceKey, defaultValue = true)
     val (deviceProfilesJson, setDeviceProfilesJson) = rememberPreference(EqualizerDeviceProfilesJsonKey, defaultValue = "")
     val (bassBoostEnabled, setBassBoostEnabled) = rememberPreference(EqualizerBassBoostEnabledKey, defaultValue = false)
@@ -107,6 +117,10 @@ internal fun rememberEqualizerState(): EqualizerState {
         setSpatialMode = setSpatialMode,
         spatialStrength = spatialStrength,
         setSpatialStrength = setSpatialStrength,
+        reverbMix = reverbMix,
+        setReverbMix = setReverbMix,
+        reverbRoomSize = reverbRoomSize,
+        setReverbRoomSize = setReverbRoomSize,
         autoSwitchByDevice = autoSwitchByDevice,
         setAutoSwitchByDevice = setAutoSwitchByDevice,
         deviceProfilesJson = deviceProfilesJson,

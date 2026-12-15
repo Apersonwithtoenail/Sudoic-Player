@@ -17,6 +17,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import moe.rukamori.archivetune.constants.LowDataModeKey
+import moe.rukamori.archivetune.constants.LyricsAutoCacheOfflineKey
 import moe.rukamori.archivetune.constants.PreloadQueueLyricsEnabledKey
 import moe.rukamori.archivetune.constants.QueueLyricsPreloadCountKey
 import moe.rukamori.archivetune.db.MusicDatabase
@@ -66,8 +67,9 @@ class LyricsPreloadManager
                         delay(PRELOAD_DEBOUNCE_MS)
                         val preferences = context.dataStore.data.first()
                         val isEnabled = preferences[PreloadQueueLyricsEnabledKey] ?: true
+                        val autoCacheOffline = preferences[LyricsAutoCacheOfflineKey] ?: true
 
-                        if (!isEnabled) {
+                        if (!isEnabled && !autoCacheOffline) {
                             Log.d(TAG, "Queue lyrics pre-load is disabled")
                             return@launch
                         }
@@ -90,10 +92,15 @@ class LyricsPreloadManager
                             return@launch
                         }
 
-                        val preloadCount = (preferences[QueueLyricsPreloadCountKey] ?: DEFAULT_PRELOAD_COUNT).coerceIn(1, 2)
+                        val preloadCount = (preferences[QueueLyricsPreloadCountKey] ?: DEFAULT_PRELOAD_COUNT).coerceIn(1, 5)
 
-                        // Get next N songs after current index
-                        val nextSongs = getNextSongs(queue, currentIndex, preloadCount)
+                        // Include current song (so lyrics are guaranteed cached offline) plus next N songs
+                        val currentSong = queue.getOrNull(currentIndex)
+                        val nextSongs =
+                            buildList {
+                                if (autoCacheOffline && currentSong != null) add(currentSong)
+                                if (isEnabled) addAll(getNextSongs(queue, currentIndex, preloadCount))
+                            }.distinctBy { it.id }
 
                         if (nextSongs.isEmpty()) {
                             Log.d(TAG, "No songs to pre-load")
@@ -195,7 +202,7 @@ class LyricsPreloadManager
 
         companion object {
             private const val TAG = "LyricsPreloadManager"
-            private const val DEFAULT_PRELOAD_COUNT = 1
-            private const val PRELOAD_DEBOUNCE_MS = 4_000L
+            private const val DEFAULT_PRELOAD_COUNT = 3
+            private const val PRELOAD_DEBOUNCE_MS = 2_500L
         }
     }

@@ -7,12 +7,17 @@ import moe.rukamori.archivetune.playback.audio.AudioPolicyConstants
 
 import androidx.datastore.preferences.core.Preferences
 import moe.rukamori.archivetune.audiodsp.TenBandEqAudioProcessor
+import moe.rukamori.archivetune.constants.AudioNormalizationAdaptiveKey
+import moe.rukamori.archivetune.constants.AudioNormalizationKey
+import moe.rukamori.archivetune.constants.AudioNormalizationTargetLufsKey
 import moe.rukamori.archivetune.constants.EqualizerBandLevelsMbKey
 import moe.rukamori.archivetune.constants.EqualizerBassBoostEnabledKey
 import moe.rukamori.archivetune.constants.EqualizerBassBoostStrengthKey
 import moe.rukamori.archivetune.constants.EqualizerEnabledKey
 import moe.rukamori.archivetune.constants.EqualizerOutputGainEnabledKey
 import moe.rukamori.archivetune.constants.EqualizerOutputGainMbKey
+import moe.rukamori.archivetune.constants.EqualizerReverbMixKey
+import moe.rukamori.archivetune.constants.EqualizerReverbRoomSizeKey
 import moe.rukamori.archivetune.constants.EqualizerSoftLimiterEnabledKey
 import moe.rukamori.archivetune.constants.EqualizerSpatialModeKey
 import moe.rukamori.archivetune.constants.EqualizerSpatialStrengthKey
@@ -48,6 +53,10 @@ internal fun MusicService.readEqSettingsFromPrefs(prefs: Preferences): EqSetting
             TenBandEqAudioProcessor.SPATIAL_MODE_BINAURAL,
         ),
         spatialStrength = (prefs[EqualizerSpatialStrengthKey] ?: TenBandEqAudioProcessor.DEFAULT_SPATIAL_STRENGTH).coerceIn(0, 100),
+        reverbMixPercent = (prefs[EqualizerReverbMixKey] ?: TenBandEqAudioProcessor.DEFAULT_REVERB_MIX).coerceIn(0, 100),
+        reverbRoomSizePercent = (prefs[EqualizerReverbRoomSizeKey] ?: TenBandEqAudioProcessor.DEFAULT_REVERB_ROOM_SIZE).coerceIn(0, 100),
+        adaptiveLoudnessEnabled = (prefs[AudioNormalizationKey] ?: true) && (prefs[AudioNormalizationAdaptiveKey] ?: true),
+        targetLufs = (prefs[AudioNormalizationTargetLufsKey] ?: -14f).coerceIn(-24f, -8f),
     )
 }
 
@@ -77,11 +86,18 @@ internal fun MusicService.calculateEffectivePlayerVolume(playerVolume: Float, no
 
 internal val audioNormalizationFactorCache = ConcurrentHashMap<String, Float>()
 
+@Volatile
+internal var audioNormalizationTargetLufs: Float = -14f
+
+@Volatile
+internal var currentTrackHasLoudnessMetadata: Boolean = false
+
 internal fun calculateAudioNormalizationFactor(
     format: FormatEntity?,
     normalizeAudio: Boolean,
+    targetLufs: Float = audioNormalizationTargetLufs,
 ): Float {
-    Timber.tag("AudioNormalization").d("Audio normalization enabled: $normalizeAudio")
+    Timber.tag("AudioNormalization").d("Audio normalization enabled: $normalizeAudio, targetLufs: $targetLufs")
     Timber.tag("AudioNormalization").d("Format loudnessDb: ${format?.loudnessDb}, perceptualLoudnessDb: ${format?.perceptualLoudnessDb}")
 
     if (!normalizeAudio) {
@@ -91,11 +107,13 @@ internal fun calculateAudioNormalizationFactor(
 
     val loudnessDb = format?.normalizationLoudnessDb()
     if (loudnessDb == null || !loudnessDb.isFinite()) {
-        Timber.tag("AudioNormalization").w("Normalization enabled but no valid loudness data available - no normalization applied")
+        Timber.tag("AudioNormalization").w("Normalization enabled but no valid loudness data available - adaptive DSP fallback eligible")
         return 1f
     }
 
-    val rawFactor = 10f.pow(-loudnessDb / 20)
+    // YouTube loudnessDb is referenced to -14 LUFS; shift smoothly by (targetLufs - (-14))
+    val targetOffsetDb = (targetLufs.coerceIn(-24f, -8f) - (-14f))
+    val rawFactor = 10f.pow((-loudnessDb + targetOffsetDb) / 20f)
     val factor =
         if (rawFactor.isFinite()) {
             rawFactor.coerceIn(AudioPolicyConstants.MIN_AUDIO_NORMALIZATION_FACTOR, AudioPolicyConstants.MAX_AUDIO_NORMALIZATION_FACTOR)
@@ -106,7 +124,7 @@ internal fun calculateAudioNormalizationFactor(
     if (factor != rawFactor) {
         Timber.tag("AudioNormalization").d("Normalization factor clamped from $rawFactor to $factor")
     }
-    Timber.tag("AudioNormalization").i("Applying normalization factor: $factor")
+    Timber.tag("AudioNormalization").i("Applying normalization factor: $factor (target=$targetLufs LUFS)")
     return factor
 }
 
@@ -115,18 +133,26 @@ internal fun resolveAudioNormalizationFactor(
     format: FormatEntity?,
     normalizeAudio: Boolean,
 ): Float {
-    val currentMediaId = mediaId?.takeIf { it.isNotBlank() } ?: return 1f
+    val currentMediaId = mediaId?.takeIf { it.isNotBlank() } ?: run {
+        currentTrackHasLoudnessMetadata = false
+        return 1f
+    }
     if (!normalizeAudio) {
+        currentTrackHasLoudnessMetadata = false
         return 1f
     }
 
     if (format?.id == currentMediaId || format?.id?.startsWith("${currentMediaId}_") == true) {
+        val hasLoudness = format.normalizationLoudnessDb()?.isFinite() == true
+        currentTrackHasLoudnessMetadata = hasLoudness
         val factor = calculateAudioNormalizationFactor(format, normalizeAudio = true)
         audioNormalizationFactorCache[currentMediaId] = factor
         return factor
     }
 
-    return audioNormalizationFactorCache[currentMediaId] ?: 1f
+    val cached = audioNormalizationFactorCache[currentMediaId]
+    currentTrackHasLoudnessMetadata = cached != null && cached != 1f
+    return cached ?: 1f
 }
 
 private fun FormatEntity.normalizationLoudnessDb(): Float? =

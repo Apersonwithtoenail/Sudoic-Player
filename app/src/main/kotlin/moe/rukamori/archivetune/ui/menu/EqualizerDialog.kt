@@ -90,6 +90,14 @@ fun EqualizerDialog(
     var spatialStrengthLocal by rememberSaveable { mutableIntStateOf(eqState.spatialStrength) }
     LaunchedEffect(eqState.spatialStrength) { spatialStrengthLocal = eqState.spatialStrength }
 
+    var reverbMixLocal by rememberSaveable { mutableIntStateOf(eqState.reverbMix) }
+    LaunchedEffect(eqState.reverbMix) { reverbMixLocal = eqState.reverbMix }
+
+    var reverbRoomLocal by rememberSaveable { mutableIntStateOf(eqState.reverbRoomSize) }
+    LaunchedEffect(eqState.reverbRoomSize) { reverbRoomLocal = eqState.reverbRoomSize }
+
+    var showTempoPitchDialog by rememberSaveable { mutableStateOf(false) }
+
     var bassBoostStrengthLocal by rememberSaveable { mutableIntStateOf(eqState.bassBoostStrength) }
     LaunchedEffect(eqState.bassBoostStrength) { bassBoostStrengthLocal = eqState.bassBoostStrength }
 
@@ -212,6 +220,10 @@ fun EqualizerDialog(
         onDismiss = { showManageProfilesDialog = false },
     )
 
+    if (showTempoPitchDialog) {
+        TempoPitchDialog(onDismiss = { showTempoPitchDialog = false })
+    }
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -262,6 +274,8 @@ fun EqualizerDialog(
                     softLimiterEnabled = eqState.softLimiterEnabled,
                     spatialMode = eqState.spatialMode,
                     spatialStrengthLocal = spatialStrengthLocal,
+                    reverbMixLocal = reverbMixLocal,
+                    reverbRoomLocal = reverbRoomLocal,
                     bassBoostEnabled = eqState.bassBoostEnabled,
                     bassBoostStrengthLocal = bassBoostStrengthLocal,
                     virtualizerEnabled = eqState.virtualizerEnabled,
@@ -367,6 +381,11 @@ fun EqualizerDialog(
                     onSpatialModeChange = { eqState.setSpatialMode(it) },
                     onSpatialStrengthLocalChange = { spatialStrengthLocal = it },
                     onSpatialStrengthFinished = { eqState.setSpatialStrength(it) },
+                    onReverbMixLocalChange = { reverbMixLocal = it },
+                    onReverbMixFinished = { eqState.setReverbMix(it) },
+                    onReverbRoomLocalChange = { reverbRoomLocal = it },
+                    onReverbRoomFinished = { eqState.setReverbRoomSize(it) },
+                    onOpenSpeedVibes = { showTempoPitchDialog = true },
                     onBassBoostEnabledChange = {
                         eqState.setSelectedProfileId("manual")
                         eqState.setBassBoostEnabled(it)

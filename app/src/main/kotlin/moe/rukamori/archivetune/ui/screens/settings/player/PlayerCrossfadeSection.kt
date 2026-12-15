@@ -10,16 +10,20 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.audiodsp.CrossfadeCurve
 import moe.rukamori.archivetune.constants.AutomixTransitionDuration
+import moe.rukamori.archivetune.constants.CrossfadeCurveKey
 import moe.rukamori.archivetune.ui.component.CrossfadeSliderPreference
 import moe.rukamori.archivetune.ui.component.EnumListPreference
 import moe.rukamori.archivetune.ui.component.PreferenceGroup
 import moe.rukamori.archivetune.ui.component.SwitchPreference
 import moe.rukamori.archivetune.ui.settings.SettingsAnimations
+import moe.rukamori.archivetune.utils.rememberPreference
 
 @Composable
 internal fun PlayerCrossfadeSection(
@@ -27,6 +31,10 @@ internal fun PlayerCrossfadeSection(
     actions: PlayerSettingsUiActions,
     modifier: Modifier = Modifier,
 ) {
+    val (crossfadeCurveKey, setCrossfadeCurveKey) =
+        rememberPreference(CrossfadeCurveKey, defaultValue = CrossfadeCurve.EQUAL_POWER.key)
+    val selectedCrossfadeCurve = remember(crossfadeCurveKey) { CrossfadeCurve.fromKey(crossfadeCurveKey) }
+
     PreferenceGroup(
         title = stringResource(R.string.audio_crossfade_title),
         modifier = modifier.animateContentSize(SettingsAnimations.resizeSpring()),
@@ -68,6 +76,15 @@ internal fun PlayerCrossfadeSection(
             CrossfadeSliderPreference(
                 valueSeconds = state.crossfadeDurationSeconds,
                 onValueChange = actions.onCrossfadeDurationSecondsChange,
+            )
+        }
+        item(visible = state.crossfadeEnabled) {
+            EnumListPreference(
+                title = { Text("Crossfade Curve") },
+                icon = { Icon(painterResource(R.drawable.waves), null) },
+                selectedValue = selectedCrossfadeCurve,
+                onValueSelected = { curve -> setCrossfadeCurveKey(curve.key) },
+                valueText = { "${it.displayName} — ${it.description}" },
             )
         }
         item(visible = state.crossfadeEnabled) {

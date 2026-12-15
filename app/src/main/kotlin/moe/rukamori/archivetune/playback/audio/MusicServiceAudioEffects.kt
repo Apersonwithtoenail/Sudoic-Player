@@ -101,6 +101,10 @@ internal inline fun <T> MusicService.createAudioEffect(
 }.getOrNull()
 
 internal fun MusicService.applyEqSettingsToEffects(settings: EqSettings) {
+    val runAdaptiveLoudness =
+        audioNormalizationEnabled &&
+            settings.adaptiveLoudnessEnabled &&
+            !currentTrackHasLoudnessMetadata
     // 1. Update every active ExoPlayer's software 10-band DSP processor (primary + crossfade decks).
     for (processor in eqProcessorByPlayer.values) {
         processor.updateSettings(
@@ -112,6 +116,10 @@ internal fun MusicService.applyEqSettingsToEffects(settings: EqSettings) {
             softLimiterEnabled = settings.softLimiterEnabled,
             spatialMode = settings.spatialMode,
             spatialStrength = settings.spatialStrength,
+            reverbMixPercent = settings.reverbMixPercent,
+            reverbRoomSizePercent = settings.reverbRoomSizePercent,
+            adaptiveLoudnessEnabled = runAdaptiveLoudness,
+            targetLufs = settings.targetLufs.toDouble(),
         )
     }
 

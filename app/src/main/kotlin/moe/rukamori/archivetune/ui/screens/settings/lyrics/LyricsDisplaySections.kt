@@ -32,10 +32,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.constants.LyricsGlowEnabledKey
 import moe.rukamori.archivetune.ui.component.DefaultDialog
 import moe.rukamori.archivetune.ui.component.PreferenceEntry
 import moe.rukamori.archivetune.ui.component.PreferenceGroup
 import moe.rukamori.archivetune.ui.component.SwitchPreference
+import moe.rukamori.archivetune.utils.rememberPreference
 
 @Composable
 internal fun LyricsTextSizeDialog(
@@ -188,6 +190,8 @@ internal fun LyricsDisplaySection(
     onOpenTextSizeDialog: () -> Unit,
     onOpenLineSpacingDialog: () -> Unit,
 ) {
+    val (lyricsGlowEnabled, onLyricsGlowEnabledChange) = rememberPreference(LyricsGlowEnabledKey, defaultValue = true)
+
     PreferenceGroup(title = stringResource(R.string.display)) {
         item {
             SwitchPreference(
@@ -213,6 +217,16 @@ internal fun LyricsDisplaySection(
                 icon = { Icon(painterResource(R.drawable.lyrics), null) },
                 checked = lyricsLineBlur,
                 onCheckedChange = onLyricsLineBlurChange,
+            )
+        }
+
+        item {
+            SwitchPreference(
+                title = { Text("Glowing Synced Lyrics") },
+                description = "Apple Music-style soft glow behind active lines over Living Blur",
+                icon = { Icon(painterResource(R.drawable.auto_awesome), null) },
+                checked = lyricsGlowEnabled,
+                onCheckedChange = onLyricsGlowEnabledChange,
             )
         }
 

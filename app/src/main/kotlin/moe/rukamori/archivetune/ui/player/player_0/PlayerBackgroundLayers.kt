@@ -191,7 +191,12 @@ fun PlayerBackgroundLayers(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.24f)),
+                    .graphicsLayer {
+                        val lyricsBoost = currentLyricsProvider().coerceIn(0f, 1f)
+                        // Smoothly darken Living Blur slightly while lyrics overlay is open
+                        alpha = 0.24f + (0.22f * lyricsBoost)
+                    }
+                    .background(Color.Black),
             )
         } else if (needsBlur && painters.currentBlurPainter != null) {
             Box(

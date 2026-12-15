@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.audiodsp.TenBandEqAudioProcessor
 import moe.rukamori.archivetune.constants.EqualizerEnabledKey
+import moe.rukamori.archivetune.constants.EqualizerReverbMixKey
 import moe.rukamori.archivetune.constants.EqualizerSpatialModeKey
 import moe.rukamori.archivetune.constants.EqualizerVolumeBoostPercentKey
 import moe.rukamori.archivetune.ui.haptics.rememberYumaHaptics
@@ -83,9 +84,14 @@ fun PlayerBottomBar(
         EqualizerSpatialModeKey,
         defaultValue = TenBandEqAudioProcessor.SPATIAL_MODE_OFF,
     )
+    val (reverbMix) = rememberPreference(
+        EqualizerReverbMixKey,
+        defaultValue = TenBandEqAudioProcessor.DEFAULT_REVERB_MIX,
+    )
     val hasActiveDsp = eqEnabled ||
         volumeBoostPercent > TenBandEqAudioProcessor.MIN_VOLUME_BOOST_PERCENT ||
-        spatialMode != TenBandEqAudioProcessor.SPATIAL_MODE_OFF
+        spatialMode != TenBandEqAudioProcessor.SPATIAL_MODE_OFF ||
+        reverbMix > 0
 
     var showEqDialog by remember { mutableStateOf(false) }
 

@@ -102,6 +102,8 @@ internal fun EqualizerEffectsSections(
     softLimiterEnabled: Boolean,
     spatialMode: Int,
     spatialStrengthLocal: Int,
+    reverbMixLocal: Int,
+    reverbRoomLocal: Int,
     bassBoostEnabled: Boolean,
     bassBoostStrengthLocal: Int,
     virtualizerEnabled: Boolean,
@@ -115,6 +117,11 @@ internal fun EqualizerEffectsSections(
     onSpatialModeChange: (Int) -> Unit,
     onSpatialStrengthLocalChange: (Int) -> Unit,
     onSpatialStrengthFinished: (Int) -> Unit,
+    onReverbMixLocalChange: (Int) -> Unit,
+    onReverbMixFinished: (Int) -> Unit,
+    onReverbRoomLocalChange: (Int) -> Unit,
+    onReverbRoomFinished: (Int) -> Unit,
+    onOpenSpeedVibes: () -> Unit,
     onBassBoostEnabledChange: (Boolean) -> Unit,
     onBassBoostStrengthChange: (Int) -> Unit,
     onBassBoostFinished: (Int) -> Unit,
@@ -198,6 +205,108 @@ internal fun EqualizerEffectsSections(
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                         )
+                    }
+                }
+            }
+        }
+    }
+
+    Spacer(Modifier.height(16.dp))
+
+    EqSection(
+        title = "Studio Reverb & Audio Vibes",
+        subtitle = "Software Freeverb stereo hall + Slowed & Reverb / Nightcore presets",
+        trailing = {
+            TextButton(
+                onClick = onOpenSpeedVibes,
+                shapes = ButtonDefaults.shapes(),
+            ) {
+                Text("Speed & Vibes")
+            }
+        },
+    ) {
+        Surface(
+            color =
+                if (reverbMixLocal > 0) {
+                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHighest
+                },
+            shape = RoundedCornerShape(22.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = "Mix",
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.width(48.dp),
+                    )
+                    Slider(
+                        value = reverbMixLocal.toFloat().coerceIn(0f, 100f),
+                        onValueChange = { onReverbMixLocalChange(it.toInt().coerceIn(0, 100)) },
+                        onValueChangeFinished = { onReverbMixFinished(reverbMixLocal) },
+                        valueRange = 0f..100f,
+                        colors =
+                            SliderDefaults.colors(
+                                activeTrackColor = MaterialTheme.colorScheme.primary,
+                                inactiveTrackColor = MaterialTheme.colorScheme.surface,
+                            ),
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                    ) {
+                        Text(
+                            text = if (reverbMixLocal <= 0) "Off" else "$reverbMixLocal%",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        )
+                    }
+                }
+                if (reverbMixLocal > 0) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = "Room",
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.width(48.dp),
+                        )
+                        Slider(
+                            value = reverbRoomLocal.toFloat().coerceIn(0f, 100f),
+                            onValueChange = { onReverbRoomLocalChange(it.toInt().coerceIn(0, 100)) },
+                            onValueChangeFinished = { onReverbRoomFinished(reverbRoomLocal) },
+                            valueRange = 0f..100f,
+                            colors =
+                                SliderDefaults.colors(
+                                    activeTrackColor = MaterialTheme.colorScheme.primary,
+                                    inactiveTrackColor = MaterialTheme.colorScheme.surface,
+                                ),
+                            modifier = Modifier.weight(1f),
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                        ) {
+                            Text(
+                                text = "$reverbRoomLocal%",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            )
+                        }
                     }
                 }
             }

@@ -11,11 +11,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import moe.rukamori.archivetune.constants.LyricsClickKey
+import moe.rukamori.archivetune.constants.LyricsGlowEnabledKey
 import moe.rukamori.archivetune.constants.LyricsLineBlurKey
 import moe.rukamori.archivetune.constants.LyricsLineSpacingKey
 import moe.rukamori.archivetune.constants.LyricsRomanizeChineseKey
@@ -53,6 +56,7 @@ internal fun rememberLyricsStyleState(
     val (lyricsTextSize) = rememberPreference(LyricsTextSizeKey, defaultValue = 26f)
     val (lyricsLineSpacing) = rememberPreference(LyricsLineSpacingKey, defaultValue = 1.3f)
     val (lyricsLineBlurPreference) = rememberPreference(LyricsLineBlurKey, defaultValue = true)
+    val (lyricsGlowEnabled) = rememberPreference(LyricsGlowEnabledKey, defaultValue = true)
     val (romanizeChinese) = rememberPreference(LyricsRomanizeChineseKey, defaultValue = true)
     val (romanizeHindi) = rememberPreference(LyricsRomanizeHindiKey, defaultValue = true)
     val (romanizeJapanese) = rememberPreference(LyricsRomanizeJapaneseKey, defaultValue = true)
@@ -87,21 +91,47 @@ internal fun rememberLyricsStyleState(
     val lyricsLineBlur = lyricsLineBlurOverride ?: lyricsLineBlurPreference
 
     val typography = MaterialTheme.typography
+    val glowShadow =
+        remember(lyricsGlowEnabled, textColor) {
+            if (lyricsGlowEnabled) {
+                Shadow(
+                    color = textColor.copy(alpha = 0.52f),
+                    offset = Offset.Zero,
+                    blurRadius = 22f,
+                )
+            } else {
+                null
+            }
+        }
+    val softGlowShadow =
+        remember(lyricsGlowEnabled, textColor) {
+            if (lyricsGlowEnabled) {
+                Shadow(
+                    color = textColor.copy(alpha = 0.34f),
+                    offset = Offset.Zero,
+                    blurRadius = 14f,
+                )
+            } else {
+                null
+            }
+        }
     val normalTextStyle =
-        remember(lyricsTextSize, lyricsLineSpacing, lyricsFontFamily, typography) {
+        remember(lyricsTextSize, lyricsLineSpacing, lyricsFontFamily, typography, glowShadow) {
             typography.headlineMedium.copy(
                 fontSize = lyricsTextSize.sp,
                 lineHeight = (lyricsTextSize * lyricsLineSpacing).sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = lyricsFontFamily,
+                shadow = glowShadow,
             )
         }
     val accompanimentTextStyle =
-        remember(lyricsTextSize, lyricsLineSpacing, lyricsFontFamily, typography) {
+        remember(lyricsTextSize, lyricsLineSpacing, lyricsFontFamily, typography, softGlowShadow) {
             typography.titleLarge.copy(
                 fontSize = (lyricsTextSize * 0.82f).sp,
                 lineHeight = (lyricsTextSize * 0.82f * lyricsLineSpacing).sp,
                 fontFamily = lyricsFontFamily,
+                shadow = softGlowShadow,
             )
         }
     val phoneticTextStyle =

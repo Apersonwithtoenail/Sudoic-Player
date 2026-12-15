@@ -19,8 +19,10 @@ import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.floor
+import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.math.tanh
 
 /**
@@ -48,6 +50,20 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
         const val SPATIAL_MODE_WIDE = 2
         const val SPATIAL_MODE_BINAURAL = 3
         const val DEFAULT_SPATIAL_STRENGTH = 60
+
+        const val DEFAULT_REVERB_MIX = 0
+        const val DEFAULT_REVERB_ROOM_SIZE = 68
+        const val DEFAULT_TARGET_LUFS = -14.0
+
+        // Freeverb-inspired prime comb & allpass lengths at 44.1 kHz
+        private val COMB_BASE_L = intArrayOf(1116, 1188, 1277, 1356)
+        private const val COMB_STEREO_SPREAD = 23
+        private val ALLPASS_BASE_L = intArrayOf(556, 441)
+        private const val ALLPASS_FEEDBACK = 0.5
+        private const val REVERB_INPUT_GAIN = 0.015
+        private const val ADAPTIVE_RMS_WINDOW_SEC = 2.2
+        private const val ADAPTIVE_GAIN_SMOOTH_SEC = 0.45
+        private const val ADAPTIVE_SILENCE_GATE_POWER = 6.3e-5 // ~ -42 dBFS
 
         /** Standard ISO 10-band 1-octave center frequencies (matches AutoEq FixedBandEQ). */
         val BAND_FREQUENCIES_HZ: IntArray =
@@ -93,6 +109,10 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
         val softLimiterEnabled: Boolean = true,
         val spatialMode: Int = SPATIAL_MODE_OFF,
         val spatialStrength: Int = DEFAULT_SPATIAL_STRENGTH,
+        val reverbMixPercent: Int = DEFAULT_REVERB_MIX,
+        val reverbRoomSizePercent: Int = DEFAULT_REVERB_ROOM_SIZE,
+        val adaptiveLoudnessEnabled: Boolean = false,
+        val targetLufs: Double = DEFAULT_TARGET_LUFS,
     )
 
     @Volatile
@@ -144,6 +164,29 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
     private var bassLpL = 0.0
     private var bassLpR = 0.0
 
+    // Freeverb / Schroeder stereo reverb state
+    private var combBufL: Array<DoubleArray> = emptyArray()
+    private var combBufR: Array<DoubleArray> = emptyArray()
+    private var combIdxL = IntArray(4)
+    private var combIdxR = IntArray(4)
+    private var combStoreL = DoubleArray(4)
+    private var combStoreR = DoubleArray(4)
+    private var apBufL: Array<DoubleArray> = emptyArray()
+    private var apBufR: Array<DoubleArray> = emptyArray()
+    private var apIdxL = IntArray(2)
+    private var apIdxR = IntArray(2)
+    private var reverbWet = 0.0
+    private var reverbFeedback = 0.84
+    private var reverbDamp = 0.25
+
+    // Real-time EBU R128 adaptive loudness fallback (used when track lacks loudness metadata)
+    private var adaptiveLoudnessActive = false
+    private var adaptiveTargetDb = DEFAULT_TARGET_LUFS
+    private var adaptiveRmsPower = 0.0398 // ~ -14 dBFS initial seed
+    private var adaptiveGain = 1.0
+    private var adaptiveRmsCoeff = 0.9999
+    private var adaptiveGainCoeff = 0.9995
+
     fun updateSettings(
         eqEnabled: Boolean,
         bandLevelsMb: List<Int>,
@@ -153,6 +196,10 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
         softLimiterEnabled: Boolean,
         spatialMode: Int = SPATIAL_MODE_OFF,
         spatialStrength: Int = DEFAULT_SPATIAL_STRENGTH,
+        reverbMixPercent: Int = DEFAULT_REVERB_MIX,
+        reverbRoomSizePercent: Int = DEFAULT_REVERB_ROOM_SIZE,
+        adaptiveLoudnessEnabled: Boolean = false,
+        targetLufs: Double = DEFAULT_TARGET_LUFS,
     ) {
         val tenBandsMb = resampleToTenBandsMb(bandLevelsMb)
         val gainsDb = DoubleArray(BAND_COUNT) { i -> tenBandsMb[i] / 100.0 }
@@ -160,6 +207,9 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
         val clampedBoost = volumeBoostPercent.coerceIn(MIN_VOLUME_BOOST_PERCENT, MAX_VOLUME_BOOST_PERCENT)
         val clampedSpatialMode = spatialMode.coerceIn(SPATIAL_MODE_OFF, SPATIAL_MODE_BINAURAL)
         val clampedSpatialStrength = spatialStrength.coerceIn(0, 100)
+        val clampedReverbMix = reverbMixPercent.coerceIn(0, 100)
+        val clampedReverbRoom = reverbRoomSizePercent.coerceIn(0, 100)
+        val clampedTargetLufs = targetLufs.coerceIn(-24.0, -8.0)
 
         pendingConfig =
             DspConfig(
@@ -171,6 +221,10 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
                 softLimiterEnabled = softLimiterEnabled,
                 spatialMode = clampedSpatialMode,
                 spatialStrength = clampedSpatialStrength,
+                reverbMixPercent = clampedReverbMix,
+                reverbRoomSizePercent = clampedReverbRoom,
+                adaptiveLoudnessEnabled = adaptiveLoudnessEnabled,
+                targetLufs = clampedTargetLufs,
             )
         configVersion.incrementAndGet()
     }
@@ -218,6 +272,24 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
         cfLpR = 0.0
         bassLpL = 0.0
         bassLpR = 0.0
+
+        // Allocate Freeverb comb & allpass buffers scaled to current sample rate
+        val srScale = sampleRate.toDouble() / 44100.0
+        combBufL = Array(4) { i -> DoubleArray((COMB_BASE_L[i] * srScale).toInt().coerceAtLeast(32)) }
+        combBufR = Array(4) { i -> DoubleArray(((COMB_BASE_L[i] + COMB_STEREO_SPREAD) * srScale).toInt().coerceAtLeast(32)) }
+        combIdxL.fill(0)
+        combIdxR.fill(0)
+        combStoreL.fill(0.0)
+        combStoreR.fill(0.0)
+        apBufL = Array(2) { i -> DoubleArray((ALLPASS_BASE_L[i] * srScale).toInt().coerceAtLeast(16)) }
+        apBufR = Array(2) { i -> DoubleArray(((ALLPASS_BASE_L[i] + COMB_STEREO_SPREAD) * srScale).toInt().coerceAtLeast(16)) }
+        apIdxL.fill(0)
+        apIdxR.fill(0)
+
+        adaptiveRmsCoeff = exp(-1.0 / (ADAPTIVE_RMS_WINDOW_SEC * sampleRate.toDouble()))
+        adaptiveGainCoeff = exp(-1.0 / (ADAPTIVE_GAIN_SMOOTH_SEC * sampleRate.toDouble()))
+        adaptiveRmsPower = 0.0398
+        adaptiveGain = 1.0
 
         // Force coefficient recalculation for the new sample rate.
         appliedConfigVersion = -1
@@ -280,7 +352,21 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
         spatialAmount = (config.spatialStrength.coerceIn(0, 100) / 100.0)
         val spatialActive = channelCount == 2 && spatialMode != SPATIAL_MODE_OFF && spatialAmount > 0.01
 
-        processingActive = activeBandCount > 0 || abs(totalLinearGain - 1.0) > 1e-4 || spatialActive
+        reverbWet = (config.reverbMixPercent.coerceIn(0, 100) / 100.0)
+        val roomNorm = (config.reverbRoomSizePercent.coerceIn(0, 100) / 100.0)
+        reverbFeedback = 0.72 + 0.24 * roomNorm // 0.72 .. 0.96 tail decay
+        reverbDamp = 0.42 - 0.24 * roomNorm // Larger rooms sound airier
+        val reverbActive = channelCount == 2 && reverbWet > 0.005
+
+        adaptiveLoudnessActive = config.adaptiveLoudnessEnabled
+        adaptiveTargetDb = config.targetLufs
+
+        processingActive =
+            activeBandCount > 0 ||
+                abs(totalLinearGain - 1.0) > 1e-4 ||
+                spatialActive ||
+                reverbActive ||
+                adaptiveLoudnessActive
     }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
@@ -333,6 +419,14 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
         val runSpatial = channels == 2 && spatialMode != SPATIAL_MODE_OFF && spatialAmount > 0.01
         val curSpatialMode = spatialMode
         val curSpatialAmt = spatialAmount
+        val runReverb = channels == 2 && reverbWet > 0.005 && combBufL.size == 4 && apBufL.size == 2
+        val curReverbWet = reverbWet
+        val curReverbDry = 1.0 - 0.42 * curReverbWet
+        val curFb = reverbFeedback
+        val curDamp1 = reverbDamp
+        val curDamp2 = 1.0 - curDamp1
+        val runAdaptive = adaptiveLoudnessActive
+        val targetLufsDb = adaptiveTargetDb
 
         for (frame in 0 until frames) {
             var framePeak = 0.0
@@ -413,8 +507,81 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
                 spatialWriteIdx = (spatialWriteIdx + 1) and spatialDelayMask
             }
 
+            // Optional Freeverb / Schroeder Stereo Reverb stage ("Slowed + Reverb" / "Concert Hall")
+            if (runReverb) {
+                val dryL = frameSamples[0]
+                val dryR = frameSamples[1]
+                val monoIn = (dryL + dryR) * REVERB_INPUT_GAIN
+                var accL = 0.0
+                var accR = 0.0
+
+                for (c in 0 until 4) {
+                    val bufL = combBufL[c]
+                    val idxL = combIdxL[c]
+                    val outL = bufL[idxL]
+                    val stL = outL * curDamp2 + combStoreL[c] * curDamp1
+                    combStoreL[c] = stL
+                    bufL[idxL] = monoIn + stL * curFb
+                    combIdxL[c] = if (idxL + 1 >= bufL.size) 0 else idxL + 1
+                    accL += outL
+
+                    val bufR = combBufR[c]
+                    val idxR = combIdxR[c]
+                    val outR = bufR[idxR]
+                    val stR = outR * curDamp2 + combStoreR[c] * curDamp1
+                    combStoreR[c] = stR
+                    bufR[idxR] = monoIn + stR * curFb
+                    combIdxR[c] = if (idxR + 1 >= bufR.size) 0 else idxR + 1
+                    accR += outR
+                }
+
+                for (a in 0 until 2) {
+                    val bufL = apBufL[a]
+                    val idxL = apIdxL[a]
+                    val delayedL = bufL[idxL]
+                    val outL = -accL + delayedL
+                    bufL[idxL] = accL + delayedL * ALLPASS_FEEDBACK
+                    apIdxL[a] = if (idxL + 1 >= bufL.size) 0 else idxL + 1
+                    accL = outL
+
+                    val bufR = apBufR[a]
+                    val idxR = apIdxR[a]
+                    val delayedR = bufR[idxR]
+                    val outR = -accR + delayedR
+                    bufR[idxR] = accR + delayedR * ALLPASS_FEEDBACK
+                    apIdxR[a] = if (idxR + 1 >= bufR.size) 0 else idxR + 1
+                    accR = outR
+                }
+
+                val wetGain = curReverbWet * 2.2
+                frameSamples[0] = dryL * curReverbDry + (accL * 0.85 + accR * 0.15) * wetGain
+                frameSamples[1] = dryR * curReverbDry + (accR * 0.85 + accL * 0.15) * wetGain
+            }
+
+            // Optional real-time EBU R128 adaptive leveling (for local tracks without loudness tags)
+            val dynamicGain =
+                if (runAdaptive) {
+                    var powerSum = 0.0
+                    for (ch in 0 until channels) {
+                        val s = frameSamples[ch]
+                        powerSum += s * s
+                    }
+                    val framePower = powerSum / channels
+                    if (framePower > ADAPTIVE_SILENCE_GATE_POWER) {
+                        adaptiveRmsPower = adaptiveRmsCoeff * adaptiveRmsPower + (1.0 - adaptiveRmsCoeff) * framePower
+                        val rmsDb = 20.0 * log10(sqrt(adaptiveRmsPower).coerceAtLeast(1e-6))
+                        val deltaDb = (targetLufsDb - rmsDb).coerceIn(-6.0, 6.0)
+                        val desiredGain = 10.0.pow(deltaDb / 20.0)
+                        adaptiveGain = adaptiveGainCoeff * adaptiveGain + (1.0 - adaptiveGainCoeff) * desiredGain
+                    }
+                    adaptiveGain
+                } else {
+                    1.0
+                }
+
+            val effectiveGain = gain * dynamicGain
             for (ch in 0 until channels) {
-                val gained = frameSamples[ch] * gain
+                val gained = frameSamples[ch] * effectiveGain
                 frameSamples[ch] = gained
                 val absSample = abs(gained)
                 if (absSample > framePeak) {
@@ -476,6 +643,18 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
         cfLpR = 0.0
         bassLpL = 0.0
         bassLpR = 0.0
+        for (buf in combBufL) buf.fill(0.0)
+        for (buf in combBufR) buf.fill(0.0)
+        for (buf in apBufL) buf.fill(0.0)
+        for (buf in apBufR) buf.fill(0.0)
+        combIdxL.fill(0)
+        combIdxR.fill(0)
+        combStoreL.fill(0.0)
+        combStoreR.fill(0.0)
+        apIdxL.fill(0)
+        apIdxR.fill(0)
+        adaptiveRmsPower = 0.0398
+        adaptiveGain = 1.0
         limiterGain = 1.0
     }
 
@@ -490,6 +669,18 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
         cfLpR = 0.0
         bassLpL = 0.0
         bassLpR = 0.0
+        combBufL = emptyArray()
+        combBufR = emptyArray()
+        apBufL = emptyArray()
+        apBufR = emptyArray()
+        combIdxL.fill(0)
+        combIdxR.fill(0)
+        combStoreL.fill(0.0)
+        combStoreR.fill(0.0)
+        apIdxL.fill(0)
+        apIdxR.fill(0)
+        adaptiveRmsPower = 0.0398
+        adaptiveGain = 1.0
         channelCount = 0
         sampleRate = 0
         encoding = C.ENCODING_INVALID

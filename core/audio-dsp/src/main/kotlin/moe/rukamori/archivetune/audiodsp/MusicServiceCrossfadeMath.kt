@@ -45,8 +45,60 @@ const val FILTER_FLOOR_HZ = 1000.0   // Полный срез перед вык�
 // 3. Громкость входящего трека
 const val INCOMING_START_P = 0.30f   // Входящий начинает плавно вступать с 30%
 
-val RISE: (Float) -> Float = { p -> sin(p.coerceIn(0f, 1f) * PI.toFloat() / 2f) }
-val FALL: (Float) -> Float = { p -> cos(p.coerceIn(0f, 1f) * PI.toFloat() / 2f) }
+enum class CrossfadeCurve(
+    val key: String,
+    val displayName: String,
+    val description: String,
+) {
+    EQUAL_POWER(
+        key = "EQUAL_POWER",
+        displayName = "Equal Power",
+        description = "Constant acoustic energy (seamless DJ-style overlap)",
+    ),
+    SMOOTH_S_CURVE(
+        key = "SMOOTH_S_CURVE",
+        displayName = "Smooth S-Curve",
+        description = "Velvety gradual fade-in and fade-out",
+    ),
+    DIP_CLEAR(
+        key = "DIP_CLEAR",
+        displayName = "Clear Dip",
+        description = "Slightly dips midpoint to avoid vocal clash between tracks",
+    ),
+    ;
+
+    companion object {
+        fun fromKey(raw: String?): CrossfadeCurve =
+            entries.firstOrNull { it.key.equals(raw, ignoreCase = true) } ?: EQUAL_POWER
+    }
+}
+
+@Volatile
+var activeCrossfadeCurve: CrossfadeCurve = CrossfadeCurve.EQUAL_POWER
+
+val RISE: (Float) -> Float = { p ->
+    val clamped = p.coerceIn(0f, 1f)
+    when (activeCrossfadeCurve) {
+        CrossfadeCurve.EQUAL_POWER -> sin(clamped * PI.toFloat() / 2f)
+        CrossfadeCurve.SMOOTH_S_CURVE -> clamped * clamped * (3f - 2f * clamped)
+        CrossfadeCurve.DIP_CLEAR -> {
+            val s = sin(clamped * PI.toFloat() / 2f)
+            s * s
+        }
+    }
+}
+
+val FALL: (Float) -> Float = { p ->
+    val clamped = p.coerceIn(0f, 1f)
+    when (activeCrossfadeCurve) {
+        CrossfadeCurve.EQUAL_POWER -> cos(clamped * PI.toFloat() / 2f)
+        CrossfadeCurve.SMOOTH_S_CURVE -> 1f - (clamped * clamped * (3f - 2f * clamped))
+        CrossfadeCurve.DIP_CLEAR -> {
+            val c = cos(clamped * PI.toFloat() / 2f)
+            c * c
+        }
+    }
+}
 
 const val BASS_SWAP_WINDOW_START = 0.45f
 const val BASS_SWAP_WINDOW_END = 0.55f

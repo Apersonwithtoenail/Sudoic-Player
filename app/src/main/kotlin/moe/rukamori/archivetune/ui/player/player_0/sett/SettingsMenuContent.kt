@@ -177,7 +177,7 @@ fun SettingsMenuContent(
         if (castAction != null) {
             CompactMenuRow(
                 title = castAction.text,
-                subtitle = stringResource(R.string.stream_to_chromecast),
+                subtitle = "Stream via DLNA / UPnP or FCast",
                 leadingContent = castAction.icon,
                 onClick = castAction.onClick,
                 showArrow = true,

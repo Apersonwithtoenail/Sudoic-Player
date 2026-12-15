@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.R
@@ -119,6 +120,7 @@ fun LyricsSettings(
             QueueLyricsPreloadCountKey,
             defaultValue = LyricsContract.DEFAULT_QUEUE_PRELOAD_COUNT,
         )
+    val offlineLyricsProgress by viewModel.offlineLyricsProgress.collectAsStateWithLifecycle()
 
     if (showClearLyricsDialog) {
         ClearLyricsDialog(
@@ -184,6 +186,7 @@ fun LyricsSettings(
             lyricsRomanizeOtherLanguages = lyricsRomanizeOtherLanguages,
             preloadQueueLyricsEnabled = preloadQueueLyricsEnabled,
             queueLyricsPreloadCount = queueLyricsPreloadCount,
+            offlineLyricsProgress = offlineLyricsProgress,
         )
 
     val actions =
@@ -211,6 +214,7 @@ fun LyricsSettings(
             onLyricsRomanizeOtherLanguagesChange = onLyricsRomanizeOtherLanguagesChange,
             onPreloadQueueLyricsEnabledChange = onPreloadQueueLyricsEnabledChange,
             onQueueLyricsPreloadCountChange = onQueueLyricsPreloadCountChange,
+            onCacheOfflineLyricsClick = viewModel::cacheOfflineLyricsForLibrary,
             onClearLyricsCacheClick = { showClearLyricsDialog = true },
         )
 

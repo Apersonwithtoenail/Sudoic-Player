@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.ui.haptics.rememberYumaHaptics
+import moe.rukamori.archivetune.ui.menu.rememberCastPlayerMenuAction
 import moe.rukamori.archivetune.ui.state.PlayerUiState
 import moe.rukamori.archivetune.ui.theme.LocalArchiveTuneFontFamily
 import moe.rukamori.archivetune.ui.theme.interTuneFrostedSegment
@@ -65,6 +66,7 @@ fun PlayerToolbar(
 ) {
     val haptics = rememberYumaHaptics()
     val playerGlass = rememberPlayerGlassSpec()
+    val castAction = rememberCastPlayerMenuAction()
 
     val collapseInteractionSource = remember { MutableInteractionSource() }
     val collapsePressed by collapseInteractionSource.collectIsPressedAsState()
@@ -94,7 +96,7 @@ fun PlayerToolbar(
             Column(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .padding(horizontal = 56.dp),
+                    .padding(horizontal = if (castAction != null) 96.dp else 56.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
@@ -156,12 +158,42 @@ fun PlayerToolbar(
                 )
             }
 
-            // Right frosted More circle
+            // Right frosted Cast + More circles
             Row(
                 modifier = Modifier.align(Alignment.CenterEnd),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.End,
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             ) {
+                if (castAction != null) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .interTuneFrostedSegment(
+                                glass = playerGlass,
+                                shape = CircleShape,
+                                containerColor = Color.White.copy(alpha = 0.14f),
+                                filled = false,
+                                idleTintColor = Color.White,
+                            )
+                            .then(
+                                if (enabled) {
+                                    Modifier.clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                    ) {
+                                        haptics.click()
+                                        castAction.onClick()
+                                    }
+                                } else {
+                                    Modifier
+                                },
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        castAction.icon()
+                    }
+                }
+
                 Box(
                     modifier = Modifier
                         .graphicsLayer {

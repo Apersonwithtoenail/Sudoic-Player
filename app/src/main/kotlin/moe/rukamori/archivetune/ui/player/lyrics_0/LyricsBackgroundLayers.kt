@@ -1,3 +1,8 @@
+/*
+ * Sudoic (2026) | Audio-Reactive Living Blur Backdrop for Synced Lyrics
+ * SPDX-License-Identifier: GPL-3.0
+ */
+
 package moe.rukamori.archivetune.ui.player.lyrics_0
 
 import androidx.compose.foundation.background
@@ -13,50 +18,97 @@ import androidx.compose.ui.platform.LocalContext
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.transformations
+import moe.rukamori.archivetune.constants.LivingBlurColoursKey
+import moe.rukamori.archivetune.constants.LivingBlurEnabledKey
+import moe.rukamori.archivetune.ui.player.player_0.living.LivingBackground
+import moe.rukamori.archivetune.ui.player.player_0.living.LivingColours
 import moe.rukamori.archivetune.ui.state.PlayerUiState
 import moe.rukamori.archivetune.utils.FastBlurTransformation
+import moe.rukamori.archivetune.utils.rememberPreference
 
 @Composable
 fun LyricsBackgroundLayers(
     state: PlayerUiState,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val blurImageRequest = remember(state.coverUrl) {
-        ImageRequest.Builder(context)
-            .data(state.coverUrl)
-            .size(96)
-            .transformations(FastBlurTransformation(radius = 25, sampling = 1f))
-            .build()
-    }
+    val (livingBlurEnabled) = rememberPreference(LivingBlurEnabledKey, defaultValue = true)
+    val (livingBlurColoursName) = rememberPreference(LivingBlurColoursKey, defaultValue = LivingColours.COVER.name)
+    val livingColours =
+        remember(livingBlurColoursName) {
+            runCatching { LivingColours.valueOf(livingBlurColoursName) }.getOrDefault(LivingColours.COVER)
+        }
+
+    val targetCoverUrl = state.coverUrl.trim().takeIf { it.isNotBlank() }
+
+    val blurImageRequest =
+        remember(targetCoverUrl) {
+            ImageRequest
+                .Builder(context)
+                .data(targetCoverUrl)
+                .size(96)
+                .transformations(FastBlurTransformation(radius = 25, sampling = 1f))
+                .build()
+        }
 
     Box(modifier = modifier.fillMaxSize()) {
-        if (state.isBlurBackgroundEnabled) {
-            if (state.coverUrl.isNotEmpty()) {
+        if (livingBlurEnabled && targetCoverUrl != null) {
+            LivingBackground(
+                cover = targetCoverUrl,
+                playing = state.isPlaying,
+                onScreen = state.isLyricsVisible,
+                covered = false,
+                strength = 0.55f,
+                smoothing = 0.55f,
+                colours = livingColours,
+                alpha = 1f,
+                modifier = Modifier.fillMaxSize(),
+            )
+            // Subtle readability scrim so glowing white synced lyrics pop over bright covers
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colors =
+                                    listOf(
+                                        Color.Black.copy(alpha = 0.42f),
+                                        Color.Black.copy(alpha = 0.30f),
+                                        Color.Black.copy(alpha = 0.48f),
+                                    ),
+                            ),
+                        ),
+            )
+        } else if (state.isBlurBackgroundEnabled) {
+            if (targetCoverUrl != null) {
                 AsyncImage(
                     model = blurImageRequest,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.45f))
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.45f)),
             )
         } else {
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                Color(state.darkMutedColor),
-                                Color(0xFF121212)
-                            )
-                        )
-                    )
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colors =
+                                    listOf(
+                                        Color(state.darkMutedColor),
+                                        Color(0xFF121212),
+                                    ),
+                            ),
+                        ),
             )
         }
     }

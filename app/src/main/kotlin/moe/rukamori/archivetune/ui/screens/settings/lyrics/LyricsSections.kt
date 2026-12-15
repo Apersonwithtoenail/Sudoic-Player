@@ -18,11 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.constants.LyricsAutoCacheOfflineKey
 import moe.rukamori.archivetune.ui.component.ActionPromptDialog
 import moe.rukamori.archivetune.ui.component.NumberPickerPreference
 import moe.rukamori.archivetune.ui.component.PreferenceEntry
 import moe.rukamori.archivetune.ui.component.PreferenceGroup
 import moe.rukamori.archivetune.ui.component.SwitchPreference
+import moe.rukamori.archivetune.utils.rememberPreference
 
 @Composable
 internal fun ClearLyricsDialog(
@@ -133,9 +135,40 @@ internal fun LyricsQueueSection(
 
 @Composable
 internal fun LyricsCacheSection(
+    offlineProgress: OfflineLyricsCacheProgress = OfflineLyricsCacheProgress(),
+    onCacheOfflineLyricsClick: () -> Unit = {},
     onClearLyricsCacheClick: () -> Unit,
 ) {
+    val (autoCacheOffline, onAutoCacheOfflineChange) = rememberPreference(LyricsAutoCacheOfflineKey, defaultValue = true)
+
     PreferenceGroup(title = stringResource(R.string.cache)) {
+        item {
+            SwitchPreference(
+                title = { Text("Auto-Cache Lyrics Offline") },
+                description = "Automatically save synced lyrics for played & queued songs into local storage",
+                icon = { Icon(painterResource(R.drawable.offline), null) },
+                checked = autoCacheOffline,
+                onCheckedChange = onAutoCacheOfflineChange,
+            )
+        }
+        item {
+            PreferenceEntry(
+                title = {
+                    Text(
+                        if (offlineProgress.isRunning) {
+                            "Stop Caching Offline Lyrics"
+                        } else {
+                            "Cache Library Lyrics Offline"
+                        },
+                    )
+                },
+                description =
+                    offlineProgress.statusText
+                        ?: "Pre-fetch and store synced lyrics for all liked & library tracks",
+                icon = { Icon(painterResource(R.drawable.download), null) },
+                onClick = onCacheOfflineLyricsClick,
+            )
+        }
         item {
             PreferenceEntry(
                 title = { Text(stringResource(R.string.clear_lyrics_cache)) },
@@ -204,6 +237,8 @@ internal fun LyricsSettingsContent(
         )
 
         LyricsCacheSection(
+            offlineProgress = state.offlineLyricsProgress,
+            onCacheOfflineLyricsClick = actions.onCacheOfflineLyricsClick,
             onClearLyricsCacheClick = actions.onClearLyricsCacheClick,
         )
     }
