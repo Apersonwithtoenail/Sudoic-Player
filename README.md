@@ -8,19 +8,23 @@ A fast, lightweight (`~19 MB`) Android music player (`com.sudoic.app`) built on 
 
 ---
 
-## Highlights (v3.0.0)
+## Highlights (v3.1.0)
 
 ### InterTune Visual Engine & Liquid Glass UI
 * **Optical Refractive Liquid Glass:** Powered by `io.github.kyant0:backdrop` AGSL GPU shaders on Android 13+ (with graceful frosted fallback on older devices) and live enable/intensity controls in Appearance & Player settings.
 * **Audio-Reactive Living Blur:** Breathing album-art backdrop driven by a zero-allocation 3-band (Bass / Mid / High) PCM tap straight from the Media3 DSP chain.
 * **Connected Full Player:** Minimalist header, connected `[ Share | ♥ Like ]` frosted pills, morphing Play/Pause squircle button, lit Shuffle/Repeat toggles, and a centered 5-segment quick-action row (`Queue | Lyrics | EQ | Sleep Timer | More ⋮`) keeping every Sudoic tool one tap away.
 * **Floating Glass Chrome:** Separated floating glass Dock + floating glass MiniPlayer (with rounded-square art, borderless transport controls, and slim progress bar), plus a floating glass top Search bar & Account circle.
+* **Glowing Synced Lyrics & Offline Cache:** Luminous active-line glow over Living Blur with soft vertical fade edges, frosted lyrics header with **Saved Offline** badge, and 1-tap batch offline lyrics caching for your entire library.
+* **FOSS Casting (DLNA / UPnP + FCast):** Stream local & remote tracks with cover art and live volume/seek control to smart TVs, speakers, and FCast receivers on Wi-Fi — zero Google Play Services required.
 
 ### Studio-Grade Software DSP & Audio Pipeline
 * **10-Band Media3 Biquad EQ:** Pure software biquad filter bank inside ExoPlayer/Media3's `AudioProcessor` chain — works consistently across Bluetooth, wired headphones, and speakers without OEM audio-effect bugs.
 * **AutoEq Headphone Profiles:** Built-in AutoEq profile search and import applied directly to the 10-band EQ.
 * **Preamp, Volume Boost (>100%) & Soft Limiter:** Clean software volume boost up to `200%` with soft-clipping protection.
 * **Software Spatial Audio / Crossfeed & Per-Device Auto-EQ:** Headphone crossfeed stage and automatic EQ profile switching per output device.
+* **Software Freeverb Stereo Reverb & Audio Vibes:** Zero-allocation 4-comb / 2-allpass stereo reverb paired with 1-tap **Slowed + Reverb**, **Deep Slowed**, **Nightcore**, **Sped Up**, and **Concert Hall** presets.
+* **True ReplayGain / EBU R128 & Crossfade Curves:** Configurable loudness targets (`-18 / -14 / -11 LUFS`), real-time adaptive leveling for untagged local files, and selectable **Equal Power**, **Smooth S-Curve**, or **Clear Dip** crossfade curves.
 * **Advanced Sleep Timer:** Smooth 15-second fade-out, plus *End of Track* and *End of Queue* options with live countdown on the player bar.
 
 ### Offline Ownership, Local Library & Backups
@@ -42,7 +46,7 @@ A fast, lightweight (`~19 MB`) Android music player (`com.sudoic.app`) built on 
 1. Grab the latest signed `app-foss-mobile-arm64-release.apk` from [GitHub Releases](https://github.com/Apersonwithtoenail/Sudoic-Player/releases/latest).
 2. Install directly on Android 8.0+ (`arm64-v8a`). Upgrades from previous Sudoic releases install cleanly in-place without losing your library or settings.
 
-See [CHANGELOG.md](CHANGELOG.md) for the full release history from `v1.3.0` to `v3.0.0`.
+See [CHANGELOG.md](CHANGELOG.md) for the full release history from `v1.3.0` to `v3.1.0`.
 
 ---
 

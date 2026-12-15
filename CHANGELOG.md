@@ -4,6 +4,21 @@ All notable changes to **Sudoic Player** (`com.sudoic.app`) are documented here.
 
 ---
 
+## [v3.1.0] — FOSS Cast, Glowing Lyrics & Power Audio (`versionCode = 26`)
+* **FOSS Casting (DLNA / UPnP + FCast — Zero Play Services):**
+  * Pure-Kotlin SSDP/UPnP MediaRenderer discovery + SOAP `AVTransport` & `RenderingControl` client (`SetAVTransportURI` with DIDL-Lite metadata/art, Play/Pause/Stop/Seek/Volume/live position polling).
+  * Built-in Android `NsdManager` (`_fcast._tcp.`) FCast v2 receiver discovery + direct manual IP:Port entry + binary-framed TCP JSON transport.
+  * Embedded Ktor CIO LAN HTTP range-seeking media & artwork proxy serving both local device files and resolved remote streams.
+  * 1-tap frosted **Cast button** in the Full Player top toolbar & More menu, auto-advancing queue playback while casting and resuming local audio cleanly on disconnect.
+* **Synced Lyrics Upgrade & Offline Cache:**
+  * Apple Music-style **Glowing Synced Lyrics** (`LyricsGlowEnabledKey`) with vertical top/bottom fade mask and adaptive Living Blur contrast scrim.
+  * Refreshed InterTune frosted Lyrics header (rounded-square art + green **Saved Offline** cloud badge) and morphing Play/Pause squircle lyrics transport pill.
+  * Expanded queue lyrics preloading (up to 5 upcoming tracks + current track) + 1-tap **Cache Library Lyrics Offline** batch downloader with live progress in Lyrics Settings.
+* **Power Audio Pack:**
+  * **True ReplayGain / EBU R128 Loudness Normalization:** Selectable target LUFS (`-18` ReplayGain, `-14` Streaming, `-11` Loud) + real-time EBU R128 adaptive RMS leveling inside `TenBandEqAudioProcessor` for local tracks missing loudness tags.
+  * **Crossfade Curve Selector:** Live switch between **Equal Power**, **Smooth S-Curve**, and **Clear Dip** in Crossfade Settings.
+  * **Software Freeverb Stereo Reverb + Audio Vibes:** Pure-Kotlin zero-allocation 4-comb / 2-allpass stereo reverb in `TenBandEqAudioProcessor` with 1-tap **Audio Vibes** (`Normal`, `Slowed + Reverb`, `Deep Slowed`, `Nightcore`, `Sped Up`, `Concert Hall`) and Mix/Room Size sliders in **Tempo & Pitch** and **Equalizer**.
+
 ## [v3.0.0] — InterTune UI Overhaul (`versionCode = 25`)
 * **Authentic InterTune Optical Liquid Glass:** Removed redundant manual white outlines over `kyant.backdrop` so GPU `lens(depthEffect = true)` renders InterTune's native optical glass rim; added InterTune's connected frosted segment style (`vibrancy() + blur()`, `20dp` outer / `6dp` inner corners).
 * **Floating Glass Top Bar:** Replaced Yuma's top bar on Home/Search/Library with InterTune's `48dp` floating optical glass Search pill + floating Account/Settings circle over a soft top scrim.
