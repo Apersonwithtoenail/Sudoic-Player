@@ -101,6 +101,7 @@ internal fun EqualizerProfilesSection(
     onShowManageProfiles: () -> Unit,
     onShowSaveProfile: () -> Unit,
     onImportClick: () -> Unit,
+    onExportSystemEqClick: () -> Unit = {},
 ) {
     EqSection(
         title = stringResource(R.string.eq_profiles),
@@ -162,6 +163,9 @@ internal fun EqualizerProfilesSection(
             }
             OutlinedButton(onClick = onImportClick) {
                 Text(text = stringResource(R.string.eq_import))
+            }
+            OutlinedButton(onClick = onExportSystemEqClick) {
+                Text(text = "SystemEQ .json")
             }
         }
     }

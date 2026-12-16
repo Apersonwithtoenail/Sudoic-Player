@@ -144,6 +144,22 @@ fun buildSettingsGroups(
                             accentColor = MaterialTheme.colorScheme.tertiary,
                             onClick = { navController.navigate("settings/internet") },
                         ),
+                        SettingsItem(
+                            key = "omnifetch",
+                            icon = painterResource(R.drawable.download),
+                            title = "OmniFetch Companion",
+                            subtitle = "Stream, pull & download from 1,000+ sites via your PC OmniFetch server",
+                            accentColor = MaterialTheme.colorScheme.primary,
+                            onClick = { navController.navigate("omnifetch") },
+                        ),
+                        SettingsItem(
+                            key = "my_apps",
+                            icon = painterResource(R.drawable.auto_awesome),
+                            title = "My Apps & Ecosystem",
+                            subtitle = "OmniFetch, SystemEQ preset sync, ListenerMerge export & desktop tools",
+                            accentColor = MaterialTheme.colorScheme.secondary,
+                            onClick = { navController.navigate("settings/my_apps") },
+                        ),
                     ),
             ),
         )

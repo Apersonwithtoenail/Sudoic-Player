@@ -33,6 +33,7 @@ import moe.rukamori.archivetune.ui.screens.settings.HiddenPlaylistsScreen
 import moe.rukamori.archivetune.ui.screens.settings.IconScreen
 import moe.rukamori.archivetune.ui.screens.settings.IntegrationScreen
 import moe.rukamori.archivetune.ui.screens.settings.InternetSettings
+import moe.rukamori.archivetune.ui.screens.settings.KavishEcosystemScreen
 import moe.rukamori.archivetune.ui.screens.settings.LastFMSettings
 import moe.rukamori.archivetune.ui.screens.settings.LyricsSettings
 import moe.rukamori.archivetune.ui.screens.settings.MusicTogetherScreen
@@ -83,6 +84,9 @@ internal fun NavGraphBuilder.settingsNavigationRoutes(
     }
     composable("settings/internet") {
         InternetSettings(navController)
+    }
+    composable("settings/my_apps") {
+        KavishEcosystemScreen(navController)
     }
     composable("settings/storage") {
         StorageSettings(navController)

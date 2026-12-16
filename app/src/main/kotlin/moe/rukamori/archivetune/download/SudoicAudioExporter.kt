@@ -8,6 +8,8 @@ package moe.rukamori.archivetune.download
 
 import android.content.ContentValues
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaExtractor
@@ -16,6 +18,8 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.core.net.toUri
+import java.net.HttpURLConnection
+import java.net.URL
 import androidx.media3.datasource.DataSourceInputStream
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.cache.Cache
@@ -77,6 +81,9 @@ internal object SudoicAudioExporter {
         album: String,
         desiredFormat: SudoicDownloadFormat,
         preventFakeLossless: Boolean = true,
+        artworkUrl: String? = null,
+        lyrics: String? = null,
+        embedCoverAndLyrics: Boolean = true,
     ): String? {
         val safeTitle = sanitizeFileName(title.ifBlank { mediaId })
         val safeArtist = sanitizeFileName(artist.ifBlank { "Unknown Artist" })
@@ -86,6 +93,19 @@ internal object SudoicAudioExporter {
         val workDir = File(context.cacheDir, "sudoic_export_work").apply { mkdirs() }
         val rawTemp = File.createTempFile("raw_", ".bin", workDir)
         var encodedTemp: File? = null
+
+        val coverJpeg: ByteArray? =
+            if (embedCoverAndLyrics && !artworkUrl.isNullOrBlank()) {
+                fetchCenterCroppedCover600(artworkUrl)
+            } else {
+                null
+            }
+        val cleanLyrics: String? =
+            if (embedCoverAndLyrics && !lyrics.isNullOrBlank()) {
+                lyrics.trim()
+            } else {
+                null
+            }
 
         try {
             val candidateKeys =
@@ -127,7 +147,27 @@ internal object SudoicAudioExporter {
 
             val sourceFile: File =
                 if (target.passthroughRaw) {
-                    rawTemp
+                    if (embedCoverAndLyrics && target.mimeType == "audio/flac") {
+                        val taggedFlac = File.createTempFile("tagged_", ".flac", workDir)
+                        if (injectFlacMetadata(rawTemp, taggedFlac, title, artist, album, coverJpeg, cleanLyrics)) {
+                            encodedTemp = taggedFlac
+                            taggedFlac
+                        } else {
+                            taggedFlac.delete()
+                            rawTemp
+                        }
+                    } else if (embedCoverAndLyrics && target.mimeType == "audio/mpeg") {
+                        val taggedMp3 = File.createTempFile("tagged_", ".mp3", workDir)
+                        if (injectId3v23IntoMp3(rawTemp, taggedMp3, buildId3v23Tag(title, artist, album, coverJpeg, cleanLyrics))) {
+                            encodedTemp = taggedMp3
+                            taggedMp3
+                        } else {
+                            taggedMp3.delete()
+                            rawTemp
+                        }
+                    } else {
+                        rawTemp
+                    }
                 } else {
                     when (target.usedFormat) {
                         SudoicDownloadFormat.ORIGINAL, SudoicDownloadFormat.M4A -> rawTemp
@@ -139,13 +179,22 @@ internal object SudoicAudioExporter {
                         }
                         SudoicDownloadFormat.FLAC -> {
                             val outFlac = File.createTempFile("out_", ".flac", workDir)
-                            encodeFlac(rawTemp, outFlac, title, artist, album)
+                            encodeFlac(rawTemp, outFlac, title, artist, album, coverJpeg, cleanLyrics)
                             encodedTemp = outFlac
                             outFlac
                         }
                         SudoicDownloadFormat.MP3 -> {
                             val outMp3 = File.createTempFile("out_", ".mp3", workDir)
-                            encodeMp3(rawTemp, outMp3, bitrateKbps = 256, title = title, artist = artist, album = album)
+                            encodeMp3(
+                                rawTemp,
+                                outMp3,
+                                bitrateKbps = 256,
+                                title = title,
+                                artist = artist,
+                                album = album,
+                                coverJpeg = coverJpeg,
+                                lyrics = cleanLyrics,
+                            )
                             encodedTemp = outMp3
                             outMp3
                         }
@@ -196,6 +245,10 @@ internal object SudoicAudioExporter {
                         null,
                         null,
                     )
+                }
+                // OmniFetch-style synced .lrc sidecar saved right beside the exported audio file
+                if (!cleanLyrics.isNullOrBlank()) {
+                    writeSidecarLrc(context, relPath, safeTitle, cleanLyrics)
                 }
                 return target.fileName
             } catch (t: Throwable) {
@@ -465,8 +518,10 @@ internal object SudoicAudioExporter {
         title: String,
         artist: String,
         album: String,
+        coverJpeg: ByteArray? = null,
+        lyrics: String? = null,
     ) {
-        // Uncompressed FLAC frames (verbatim PCM blocks) with STREAMINFO + Vorbis comment tags
+        // Uncompressed FLAC frames (verbatim PCM blocks) with STREAMINFO + Vorbis comment + Cover Picture
         var sr = 48000
         var ch = 2
         var totalSamples = 0L
@@ -489,14 +544,17 @@ internal object SudoicAudioExporter {
                 val bos = BufferedOutputStream(fos, 65_536)
                 bos.write("fLaC".toByteArray(Charsets.US_ASCII))
 
-                val comments = listOf(
-                    "TITLE=$title",
-                    "ARTIST=$artist",
-                    "ALBUM=$album",
-                    "ENCODER=Sudoic Player",
-                )
+                val comments = buildList {
+                    add("TITLE=$title")
+                    add("ARTIST=$artist")
+                    add("ALBUM=$album")
+                    if (!lyrics.isNullOrBlank()) add("LYRICS=$lyrics")
+                    add("ENCODER=Sudoic Player (OmniFetch Auto-Tag)")
+                }
                 val vorbisPayload = buildVorbisCommentPayload(comments)
+                val picturePayload = coverJpeg?.let(::buildFlacPictureBlockPayload)
                 val hasVorbis = vorbisPayload.isNotEmpty()
+                val hasPicture = picturePayload != null && picturePayload.isNotEmpty()
 
                 // STREAMINFO block (34 bytes)
                 val blockSize = 4096
@@ -514,15 +572,22 @@ internal object SudoicAudioExporter {
                     putInt((totalSamples and 0xFFFFFFFFL).toInt())
                     put(md5.digest())
                 }
-                val isLastAfterStreamInfo = if (hasVorbis) 0x00 else 0x80
+                val isLastAfterStreamInfo = if (hasVorbis || hasPicture) 0x00 else 0x80
                 bos.write(isLastAfterStreamInfo or 0x00)
                 writeInt24BigEndian(bos, 34)
                 bos.write(streamInfo.array())
 
                 if (hasVorbis) {
-                    bos.write(0x84) // last block + type 4 (VORBIS_COMMENT)
+                    val vorbisHeader = if (hasPicture) 0x04 else 0x84 // type 4 (VORBIS_COMMENT)
+                    bos.write(vorbisHeader)
                     writeInt24BigEndian(bos, vorbisPayload.size)
                     bos.write(vorbisPayload)
+                }
+
+                if (hasPicture && picturePayload != null) {
+                    bos.write(0x86) // last block + type 6 (PICTURE)
+                    writeInt24BigEndian(bos, picturePayload.size)
+                    bos.write(picturePayload)
                 }
 
                 // Write uncompressed FLAC blocks
@@ -693,15 +758,14 @@ internal object SudoicAudioExporter {
         return crc
     }
 
-    private fun buildId3v23Tag(title: String, artist: String, album: String): ByteArray {
-        fun textFrame(id: String, value: String): ByteArray {
-            val clean = value.replace('\u0000', ' ')
-            val (enc, textBytes) = if (clean.all { it.code <= 0xFF }) {
-                0 to clean.toByteArray(Charsets.ISO_8859_1)
-            } else {
-                1 to (byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + clean.toByteArray(Charsets.UTF_16LE))
-            }
-            val body = byteArrayOf(enc.toByte()) + textBytes
+    private fun buildId3v23Tag(
+        title: String,
+        artist: String,
+        album: String,
+        coverJpeg: ByteArray? = null,
+        lyrics: String? = null,
+    ): ByteArray {
+        fun framePacket(id: String, body: ByteArray): ByteArray {
             val out = ByteArrayOutputStream(10 + body.size)
             out.write(id.toByteArray(Charsets.ISO_8859_1))
             out.write((body.size ushr 24) and 0xFF)
@@ -713,10 +777,45 @@ internal object SudoicAudioExporter {
             out.write(body)
             return out.toByteArray()
         }
+        fun textFrame(id: String, value: String): ByteArray {
+            val clean = value.replace('\u0000', ' ')
+            val (enc, textBytes) = if (clean.all { it.code <= 0xFF }) {
+                0 to clean.toByteArray(Charsets.ISO_8859_1)
+            } else {
+                1 to (byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + clean.toByteArray(Charsets.UTF_16LE))
+            }
+            return framePacket(id, byteArrayOf(enc.toByte()) + textBytes)
+        }
+        fun apicFrame(jpeg: ByteArray): ByteArray {
+            val body = ByteArrayOutputStream(32 + jpeg.size).apply {
+                write(0) // ISO-8859-1 description encoding
+                write("image/jpeg".toByteArray(Charsets.ISO_8859_1))
+                write(0) // MIME null terminator
+                write(3) // Picture type: Cover (front)
+                write(0) // Empty description null terminator
+                write(jpeg)
+            }.toByteArray()
+            return framePacket("APIC", body)
+        }
+        fun usltFrame(lyricsText: String): ByteArray {
+            val bom = byteArrayOf(0xFF.toByte(), 0xFE.toByte())
+            val body = ByteArrayOutputStream(32 + lyricsText.length * 2).apply {
+                write(1) // UTF-16 with BOM
+                write("eng".toByteArray(Charsets.ISO_8859_1))
+                write(bom)
+                write(0)
+                write(0) // empty content descriptor UTF-16 null terminator
+                write(bom)
+                write(lyricsText.toByteArray(Charsets.UTF_16LE))
+            }.toByteArray()
+            return framePacket("USLT", body)
+        }
         val frames = ByteArrayOutputStream().apply {
             write(textFrame("TIT2", title))
             if (artist.isNotBlank()) write(textFrame("TPE1", artist))
             if (album.isNotBlank()) write(textFrame("TALB", album))
+            if (!lyrics.isNullOrBlank()) write(usltFrame(lyrics))
+            if (coverJpeg != null && coverJpeg.isNotEmpty()) write(apicFrame(coverJpeg))
         }.toByteArray()
         val size = frames.size
         val out = ByteArrayOutputStream(10 + size)
@@ -732,6 +831,182 @@ internal object SudoicAudioExporter {
         return out.toByteArray()
     }
 
+    private fun fetchCenterCroppedCover600(artworkUrl: String): ByteArray? =
+        runCatching {
+            val conn =
+                (URL(artworkUrl).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 5_000
+                    readTimeout = 8_000
+                    instanceFollowRedirects = true
+                }
+            val rawBytes =
+                try {
+                    if (conn.responseCode !in 200..299) return@runCatching null
+                    conn.inputStream.use { it.readBytes() }
+                } finally {
+                    runCatching { conn.disconnect() }
+                }
+            val decoded = BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size) ?: return@runCatching null
+            val side = minOf(decoded.width, decoded.height).coerceAtLeast(1)
+            val cropX = ((decoded.width - side) / 2).coerceAtLeast(0)
+            val cropY = ((decoded.height - side) / 2).coerceAtLeast(0)
+            val square = Bitmap.createBitmap(decoded, cropX, cropY, side, side)
+            val target = if (side != 600) Bitmap.createScaledBitmap(square, 600, 600, true) else square
+            val out = ByteArrayOutputStream(48_000)
+            target.compress(Bitmap.CompressFormat.JPEG, 90, out)
+            if (target !== square) target.recycle()
+            if (square !== decoded) square.recycle()
+            decoded.recycle()
+            out.toByteArray().takeIf { it.isNotEmpty() }
+        }.getOrNull()
+
+    private fun buildFlacPictureBlockPayload(jpeg: ByteArray): ByteArray {
+        val mimeBytes = "image/jpeg".toByteArray(Charsets.US_ASCII)
+        val total = 32 + mimeBytes.size + jpeg.size
+        return ByteBuffer.allocate(total).order(ByteOrder.BIG_ENDIAN).apply {
+            putInt(3) // Picture type: Cover (front)
+            putInt(mimeBytes.size)
+            put(mimeBytes)
+            putInt(0) // Description length
+            putInt(600) // Width
+            putInt(600) // Height
+            putInt(24) // Color depth
+            putInt(0) // Indexed colors
+            putInt(jpeg.size)
+            put(jpeg)
+        }.array()
+    }
+
+    private fun injectFlacMetadata(
+        sourceFile: File,
+        outFile: File,
+        title: String,
+        artist: String,
+        album: String,
+        coverJpeg: ByteArray?,
+        lyrics: String?,
+    ): Boolean =
+        runCatching {
+            val existingBlocks = mutableListOf<Pair<Int, ByteArray>>()
+            val audioOffset: Long
+            RandomAccessFile(sourceFile, "r").use { raf ->
+                val magic = ByteArray(4)
+                if (raf.read(magic) != 4 || String(magic, Charsets.US_ASCII) != "fLaC") return@runCatching false
+                while (true) {
+                    val hdr = raf.read()
+                    if (hdr == -1) return@runCatching false
+                    val isLast = (hdr and 0x80) != 0
+                    val blockType = hdr and 0x7F
+                    val b1 = raf.read()
+                    val b2 = raf.read()
+                    val b3 = raf.read()
+                    if (b1 == -1 || b2 == -1 || b3 == -1) return@runCatching false
+                    val len = (b1 shl 16) or (b2 shl 8) or b3
+                    val body = ByteArray(len)
+                    raf.readFully(body)
+                    // Replace old VORBIS_COMMENT (4) and PICTURE (6) with fresh OmniFetch-quality tags
+                    if (blockType != 4 && blockType != 6) {
+                        existingBlocks.add(blockType to body)
+                    }
+                    if (isLast) break
+                }
+                audioOffset = raf.filePointer
+            }
+            if (existingBlocks.isEmpty() || existingBlocks.first().first != 0) return@runCatching false
+
+            val comments = buildList {
+                add("TITLE=$title")
+                add("ARTIST=$artist")
+                add("ALBUM=$album")
+                if (!lyrics.isNullOrBlank()) add("LYRICS=$lyrics")
+                add("ENCODER=Sudoic Player (OmniFetch Auto-Tag)")
+            }
+            val newBlocks = ArrayList<Pair<Int, ByteArray>>(existingBlocks.size + 2).apply {
+                addAll(existingBlocks)
+                add(4 to buildVorbisCommentPayload(comments))
+                if (coverJpeg != null && coverJpeg.isNotEmpty()) {
+                    add(6 to buildFlacPictureBlockPayload(coverJpeg))
+                }
+            }
+
+            BufferedOutputStream(FileOutputStream(outFile), 65_536).use { out ->
+                out.write("fLaC".toByteArray(Charsets.US_ASCII))
+                newBlocks.forEachIndexed { idx, (type, body) ->
+                    val flag = if (idx == newBlocks.lastIndex) 0x80 else 0x00
+                    out.write(flag or (type and 0x7F))
+                    writeInt24BigEndian(out, body.size)
+                    out.write(body)
+                }
+                RandomAccessFile(sourceFile, "r").use { raf ->
+                    raf.seek(audioOffset)
+                    val buf = ByteArray(65_536)
+                    while (true) {
+                        val n = raf.read(buf)
+                        if (n <= 0) break
+                        out.write(buf, 0, n)
+                    }
+                }
+                out.flush()
+            }
+            true
+        }.getOrDefault(false)
+
+    private fun injectId3v23IntoMp3(
+        sourceFile: File,
+        outFile: File,
+        tagBytes: ByteArray,
+    ): Boolean =
+        runCatching {
+            var audioStart = 0L
+            RandomAccessFile(sourceFile, "r").use { raf ->
+                val hdr = ByteArray(10)
+                if (raf.read(hdr) == 10 && hdr[0] == 'I'.code.toByte() && hdr[1] == 'D'.code.toByte() && hdr[2] == '3'.code.toByte()) {
+                    val synchSafe =
+                        ((hdr[6].toInt() and 0x7F) shl 21) or
+                            ((hdr[7].toInt() and 0x7F) shl 14) or
+                            ((hdr[8].toInt() and 0x7F) shl 7) or
+                            (hdr[9].toInt() and 0x7F)
+                    audioStart = (10 + synchSafe).toLong().coerceAtMost(raf.length())
+                }
+            }
+            BufferedOutputStream(FileOutputStream(outFile), 65_536).use { out ->
+                out.write(tagBytes)
+                RandomAccessFile(sourceFile, "r").use { raf ->
+                    raf.seek(audioStart)
+                    val buf = ByteArray(65_536)
+                    while (true) {
+                        val n = raf.read(buf)
+                        if (n <= 0) break
+                        out.write(buf, 0, n)
+                    }
+                }
+                out.flush()
+            }
+            true
+        }.getOrDefault(false)
+
+    private fun writeSidecarLrc(
+        context: Context,
+        relPath: String,
+        safeTitle: String,
+        lyrics: String,
+    ) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        runCatching {
+            val lrcName = "$safeTitle.lrc"
+            val resolver = context.contentResolver
+            val values =
+                ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, lrcName)
+                    put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, relPath)
+                }
+            resolver.insert(MediaStore.Files.getContentUri("external"), values)?.let { uri ->
+                resolver.openOutputStream(uri)?.use { it.write(lyrics.toByteArray(Charsets.UTF_8)) }
+            }
+        }
+    }
+
     private fun encodeMp3(
         sourceFile: File,
         outFile: File,
@@ -739,6 +1014,8 @@ internal object SudoicAudioExporter {
         title: String,
         artist: String,
         album: String,
+        coverJpeg: ByteArray? = null,
+        lyrics: String? = null,
     ) {
         val lame = Lame()
         val getAudio = GetAudio()
@@ -775,7 +1052,7 @@ internal object SudoicAudioExporter {
         var left = IntArray(0)
         var right = IntArray(0)
         var mp3Buf = ByteArray(16_384)
-        val tagBytes = buildId3v23Tag(title, artist, album)
+        val tagBytes = buildId3v23Tag(title, artist, album, coverJpeg, lyrics)
 
         try {
             BufferedOutputStream(FileOutputStream(outFile), 65_536).use { mp3Out ->

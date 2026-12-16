@@ -89,6 +89,7 @@ import moe.rukamori.archivetune.constants.MaxImageCacheSizeKey
 import moe.rukamori.archivetune.constants.MaxSongCacheSizeKey
 import moe.rukamori.archivetune.constants.DownloadOnWifiOnlyKey
 import moe.rukamori.archivetune.constants.PreventFakeLosslessExportKey
+import moe.rukamori.archivetune.constants.SudoicAutoTagExportsKey
 import moe.rukamori.archivetune.constants.SmartTrimmerKey
 import moe.rukamori.archivetune.constants.SudoicDownloadFormat
 import moe.rukamori.archivetune.constants.SudoicDownloadFormatKey
@@ -209,6 +210,11 @@ fun StorageSettings(
     val (preventFakeLossless, onPreventFakeLosslessChange) =
         rememberPreference(
             key = PreventFakeLosslessExportKey,
+            defaultValue = true,
+        )
+    val (autoTagExports, onAutoTagExportsChange) =
+        rememberPreference(
+            key = SudoicAutoTagExportsKey,
             defaultValue = true,
         )
     val (maxImageCacheSize, onMaxImageCacheSizeChange) =
@@ -382,6 +388,14 @@ fun StorageSettings(
                         description = "Keep lossy YouTube Music downloads in Original format instead of inflating them into huge fake FLAC/WAV files",
                         checked = preventFakeLossless,
                         onCheckedChange = onPreventFakeLosslessChange,
+                    )
+                }
+                item {
+                    SwitchPreference(
+                        title = { Text("OmniFetch Auto-Tag Exports") },
+                        description = "Embed 600×600 square cover art, ID3/Vorbis tags, and synced .lrc lyrics alongside Music/Sudoic/ exports",
+                        checked = autoTagExports,
+                        onCheckedChange = onAutoTagExportsChange,
                     )
                 }
                 item {

@@ -75,6 +75,7 @@ internal fun EqualizerDialogContent(
     onShowManageProfiles: () -> Unit,
     onShowSaveProfile: () -> Unit,
     onImportClick: () -> Unit,
+    onExportSystemEqClick: () -> Unit = {},
     onAutoSwitchByDeviceChange: (Boolean) -> Unit,
     onAssignCurrentToDevice: () -> Unit,
     onClearDeviceAssignment: () -> Unit,
@@ -160,6 +161,7 @@ internal fun EqualizerDialogContent(
             onShowManageProfiles = onShowManageProfiles,
             onShowSaveProfile = onShowSaveProfile,
             onImportClick = onImportClick,
+            onExportSystemEqClick = onExportSystemEqClick,
         )
 
         EqualizerDeviceAutoSwitchSection(

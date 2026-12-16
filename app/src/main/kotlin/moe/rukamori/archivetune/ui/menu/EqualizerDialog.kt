@@ -53,6 +53,7 @@ import moe.rukamori.archivetune.ui.menu.equalizer.decodeProfilesPayload
 import moe.rukamori.archivetune.ui.menu.equalizer.encodeBandLevelsMb
 import moe.rukamori.archivetune.ui.menu.equalizer.encodeDeviceProfilesMap
 import moe.rukamori.archivetune.ui.menu.equalizer.encodeProfilesPayload
+import moe.rukamori.archivetune.ui.menu.equalizer.encodeSystemEqPresetJson
 import java.util.UUID
 import moe.rukamori.archivetune.ui.menu.equalizer.rememberEqualizerExportLauncher
 import moe.rukamori.archivetune.ui.menu.equalizer.rememberEqualizerImportLauncher
@@ -309,6 +310,11 @@ fun EqualizerDialog(
                     onShowManageProfiles = { showManageProfilesDialog = true },
                     onShowSaveProfile = { showSaveProfileDialog = true },
                     onImportClick = { importFileLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                    onExportSystemEqClick = {
+                        pendingExportProfileJson = encodeSystemEqPresetJson(bandLevelsMb)
+                        val cleanName = currentProfileTitle.replace(Regex("[^A-Za-z0-9_-]+"), "_").ifBlank { "sudoic_eq" }
+                        exportFileLauncher.launch("${cleanName}_systemeq.json")
+                    },
                     onAutoSwitchByDeviceChange = { eqState.setAutoSwitchByDevice(it) },
                     onAssignCurrentToDevice = {
                         val targetId =

@@ -44,8 +44,10 @@ import kotlinx.coroutines.withContext
 import moe.rukamori.archivetune.constants.AudioQuality
 import moe.rukamori.archivetune.constants.DownloadOnWifiOnlyKey
 import moe.rukamori.archivetune.constants.PreventFakeLosslessExportKey
+import moe.rukamori.archivetune.constants.SudoicAutoTagExportsKey
 import moe.rukamori.archivetune.constants.SudoicDownloadFormat
 import moe.rukamori.archivetune.constants.SudoicDownloadFormatKey
+import moe.rukamori.archivetune.db.entities.LyricsEntity
 import moe.rukamori.archivetune.constants.AudioQualityKey
 import moe.rukamori.archivetune.constants.PlaybackSource
 import moe.rukamori.archivetune.db.MusicDatabase
@@ -313,6 +315,15 @@ class DownloadUtil
                     val desiredFormat = SudoicDownloadFormat.entries.firstOrNull { it.name == formatName }
                         ?: SudoicDownloadFormat.ORIGINAL
                     val preventFakeLossless = prefs[PreventFakeLosslessExportKey] ?: true
+                    val autoTagExports = prefs[SudoicAutoTagExportsKey] ?: true
+                    val cachedLyrics =
+                        if (autoTagExports) {
+                            runCatching { database.lyrics(mediaId).first()?.lyrics }
+                                .getOrNull()
+                                ?.takeIf { it.isNotBlank() && it != LyricsEntity.LYRICS_NOT_FOUND }
+                        } else {
+                            null
+                        }
                     SudoicAudioExporter.exportFromCache(
                         context = context,
                         downloadCache = downloadCache,
@@ -322,6 +333,9 @@ class DownloadUtil
                         album = album,
                         desiredFormat = desiredFormat,
                         preventFakeLossless = preventFakeLossless,
+                        artworkUrl = songWithArtists.song.thumbnailUrl,
+                        lyrics = cachedLyrics,
+                        embedCoverAndLyrics = autoTagExports,
                     )
                 }
             }

@@ -874,6 +874,9 @@ enum class SudoicDownloadFormat(
 
 val SudoicDownloadFormatKey = stringPreferencesKey("sudoicDownloadFormat")
 val PreventFakeLosslessExportKey = booleanPreferencesKey("preventFakeLosslessExport")
+val SudoicAutoTagExportsKey = booleanPreferencesKey("sudoicAutoTagExports")
+val OmniFetchServerUrlKey = stringPreferencesKey("sudoicOmniFetchServerUrl")
+val OmniFetchAudioFormatKey = stringPreferencesKey("sudoicOmniFetchAudioFormat")
 val OfflineModeKey = booleanPreferencesKey("sudoicOfflineMode")
 val SmartTasteEnabledKey = booleanPreferencesKey("sudoicSmartTasteEnabled")
 val LiquidGlassEnabledKey = booleanPreferencesKey("sudoicLiquidGlassEnabled")

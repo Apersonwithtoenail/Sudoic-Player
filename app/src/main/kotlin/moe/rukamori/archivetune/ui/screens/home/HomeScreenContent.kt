@@ -202,6 +202,7 @@ internal fun HomeContent(
                                     ).show()
                             }
                             val onOpenLocal = { navController.navigate("local_songs") }
+                            val onOpenOmniFetch = { navController.navigate("omnifetch") }
                             val onToggleSmartTaste = {
                                 val next = !smartTasteEnabled
                                 setSmartTasteEnabled(next)
@@ -232,6 +233,15 @@ internal fun HomeContent(
                                     activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                     activeTintColor = MaterialTheme.colorScheme.primary,
                                     onClick = onOpenLocal,
+                                )
+                                HomeLiquidGlassPill(
+                                    label = "OmniFetch",
+                                    iconRes = R.drawable.download,
+                                    selected = false,
+                                    activeContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f),
+                                    activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    activeTintColor = MaterialTheme.colorScheme.primary,
+                                    onClick = onOpenOmniFetch,
                                 )
                                 HomeLiquidGlassPill(
                                     label = if (smartTasteEnabled) "Smart Taste" else "Smart Taste Off",
@@ -273,6 +283,19 @@ internal fun HomeContent(
                                         )
                                     },
                                     label = { Text("Local & Folders") },
+                                )
+
+                                FilterChip(
+                                    selected = false,
+                                    onClick = onOpenOmniFetch,
+                                    leadingIcon = {
+                                        Icon(
+                                            painter = painterResource(R.drawable.download),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                    },
+                                    label = { Text("OmniFetch") },
                                 )
 
                                 FilterChip(

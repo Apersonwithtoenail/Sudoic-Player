@@ -31,6 +31,7 @@ import moe.rukamori.archivetune.ui.screens.musicrecognition.MusicRecognitionScre
 import moe.rukamori.archivetune.ui.screens.newrelease.NewReleaseScreen
 import moe.rukamori.archivetune.ui.screens.news.NewsScreen
 import moe.rukamori.archivetune.ui.screens.news.ViewNewsScreen
+import moe.rukamori.archivetune.ui.screens.omnifetch.OmniFetchScreen
 import moe.rukamori.archivetune.ui.screens.search.OnlineSearchResult
 import moe.rukamori.archivetune.ui.screens.search.OnlineSearchResultArgument
 import moe.rukamori.archivetune.ui.screens.search.OnlineSearchResultRoute
@@ -77,6 +78,9 @@ fun NavGraphBuilder.navigationBuilder(
     }
     composable("local_songs") {
         LocalSongScreen(navController)
+    }
+    composable("omnifetch") {
+        OmniFetchScreen(navController)
     }
     composable("history") {
         HistoryScreen(navController)

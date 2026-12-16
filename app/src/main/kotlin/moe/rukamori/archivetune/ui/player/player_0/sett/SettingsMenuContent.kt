@@ -1,5 +1,6 @@
 package moe.rukamori.archivetune.ui.player.player_0.sett
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -8,17 +9,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.constants.OmniFetchAudioFormatKey
+import moe.rukamori.archivetune.constants.OmniFetchServerUrlKey
 import moe.rukamori.archivetune.constants.SpeedDialSongIdsKey
+import moe.rukamori.archivetune.omnifetch.OmniFetchClient
 import moe.rukamori.archivetune.ui.menu.rememberCastPlayerMenuAction
 import moe.rukamori.archivetune.ui.player.player_0.buttons.PlayerAction
 import moe.rukamori.archivetune.ui.settings.SettingsDimensions
@@ -52,6 +59,10 @@ fun SettingsMenuContent(
     onAction: (PlayerAction) -> Unit
 ) {
     val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val (omniFetchUrl) = rememberPreference(OmniFetchServerUrlKey, "")
+    val (omniFetchFormat) = rememberPreference(OmniFetchAudioFormatKey, "original")
 
     val (speedDialSongIds, onSpeedDialSongIdsChange) = rememberPreference(SpeedDialSongIdsKey, "")
     val speedDialPins = remember(speedDialSongIds) { parseSpeedDialPins(speedDialSongIds) }
@@ -131,7 +142,7 @@ fun SettingsMenuContent(
         val castAction = rememberCastPlayerMenuAction()
         val hasCast = castAction != null
 
-        val totalRowCount = 8 +
+        val totalRowCount = 9 +
             (if (hasCast) 1 else 0) +
             (if (hasArtistId) 1 else 0) +
             (if (hasAlbumId) 1 else 0)
@@ -194,6 +205,65 @@ fun SettingsMenuContent(
             iconResId = R.drawable.download,
             onClick = onNavigateToDownload,
             showArrow = true,
+            index = currentRow++,
+            count = totalRowCount,
+        )
+
+        Spacer(modifier = Modifier.height(SettingsDimensions.SegmentedItemGap))
+
+        CompactMenuRow(
+            title = "Send to OmniFetch (PC)",
+            subtitle =
+                if (omniFetchUrl.isNotBlank()) {
+                    "Fetch tagged $omniFetchFormat + .lrc on $omniFetchUrl"
+                } else {
+                    "Pair your PC in Settings → OmniFetch Companion"
+                },
+            iconResId = R.drawable.download,
+            onClick = {
+                if (omniFetchUrl.isBlank()) {
+                    Toast.makeText(
+                        context,
+                        "Open Home → OmniFetch (or Settings) to connect your PC first",
+                        Toast.LENGTH_LONG,
+                    ).show()
+                    return@CompactMenuRow
+                }
+                val rawId = state.trackUrl.trim()
+                val targetUrl =
+                    if (rawId.startsWith("http://", ignoreCase = true) || rawId.startsWith("https://", ignoreCase = true)) {
+                        rawId
+                    } else {
+                        "https://music.youtube.com/watch?v=$rawId"
+                    }
+                coroutineScope.launch {
+                    val res =
+                        OmniFetchClient.startDownload(
+                            baseUrl = omniFetchUrl,
+                            url = targetUrl,
+                            audioFormat = omniFetchFormat,
+                            title = state.title,
+                            artist = state.artist,
+                            album = state.album,
+                            thumbnailUrl = state.coverUrl.takeIf { it.isNotBlank() },
+                            durationSec = (state.durationMs / 1000L).toInt().coerceAtLeast(0),
+                        )
+                    res.onSuccess {
+                        Toast.makeText(
+                            context,
+                            "Sent \"${state.title}\" to OmniFetch on PC!",
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                        onDismissRequest()
+                    }.onFailure { err ->
+                        Toast.makeText(
+                            context,
+                            "OmniFetch unreachable: ${err.message}",
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
+                }
+            },
             index = currentRow++,
             count = totalRowCount,
         )

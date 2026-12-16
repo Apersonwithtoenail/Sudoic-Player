@@ -14,10 +14,25 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.audiodsp.TenBandEqAudioProcessor
 import moe.rukamori.archivetune.playback.EqProfile
 import moe.rukamori.archivetune.playback.EqProfilesPayload
 import moe.rukamori.archivetune.playback.EqualizerJson
+import java.util.Locale
 import java.util.UUID
+import kotlin.math.roundToInt
+
+/**
+ * Formats Sudoic's 10-band millibel levels as a SystemEQ-compatible JSON float array
+ * (`~/.config/pipewire/eq-presets/<Name>.json` on Linux).
+ */
+internal fun encodeSystemEqPresetJson(bandLevelsMb: List<Int>): String {
+    val tenBands = TenBandEqAudioProcessor.resampleToTenBandsMb(bandLevelsMb)
+    return tenBands.joinToString(prefix = "[", postfix = "]", separator = ", ") { mb ->
+        val db = (mb / 100.0).coerceIn(-12.0, 12.0)
+        String.format(Locale.US, "%.1f", db)
+    }
+}
 
 internal suspend fun exportEqProfileToUri(
     context: Context,
@@ -66,6 +81,32 @@ internal suspend fun importEqProfilesFromUri(
             decodeProfilesPayload(raw).takeIf { it.profiles.isNotEmpty() }
                 ?: runCatching {
                     EqProfilesPayload(EqualizerJson.json.decodeFromString<List<EqProfile>>(raw))
+                }.getOrNull()
+                ?: runCatching {
+                    // SystemEQ (Linux PipeWire) preset format: plain JSON float array [dB, ...] (10, 15, or 31 bands)
+                    val gainsDb = EqualizerJson.json.decodeFromString<List<Float>>(raw)
+                    if (gainsDb.size in 5..31) {
+                        val fileName =
+                            uri.lastPathSegment
+                                ?.substringAfterLast('/')
+                                ?.substringBeforeLast('.')
+                                ?.ifBlank { null }
+                                ?: "SystemEQ Preset"
+                        val rawMb = gainsDb.map { (it * 100f).roundToInt() }
+                        val resampledMb = TenBandEqAudioProcessor.resampleToTenBandsMb(rawMb).toList()
+                        EqProfilesPayload(
+                            listOf(
+                                EqProfile(
+                                    id = "systemeq-${UUID.randomUUID()}",
+                                    name = "$fileName (SystemEQ)",
+                                    bandCenterFreqHz = TenBandEqAudioProcessor.BAND_FREQUENCIES_HZ.toList(),
+                                    bandLevelsMb = resampledMb,
+                                ),
+                            ),
+                        )
+                    } else {
+                        null
+                    }
                 }.getOrNull()
                 ?: run {
                     val fileName =
