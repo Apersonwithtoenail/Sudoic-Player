@@ -4,6 +4,20 @@ All notable changes to **Sudoic Player** (`com.sudoic.app`) are documented here.
 
 ---
 
+## [v3.2.0] — My Apps Ecosystem, Live OmniFetch Bridge & Auto-Tagging (`versionCode = 27`)
+* **Live OmniFetch Companion Bridge (`OmniFetchClient` & `OmniFetchScreen`):**
+  * Connect over Wi-Fi or Tailscale to `Apersonwithtoenail/OmniFetch` (`:8080`), with automatic LAN subnet scanning (`/api/health`) and URL persistence.
+  * Search YouTube/web audio or submit URLs straight to OmniFetch on PC with live task status polling and selectable format (`Original / FLAC / MP3 / M4A`).
+  * Browse your PC's OmniFetch library (`/api/library`), stream tracks directly inside Sudoic with Living Blur, DSP, and synced `.lrc` lyrics, or pull tracks + `.lrc` sidecars to `Music/Sudoic/OmniFetch/`.
+  * Added **Send to OmniFetch (PC)** action in Player `More ⋮` and a quick **OmniFetch** pill on the Home bar.
+* **OmniFetch-Style Auto-Tagging on Sudoic Exports (`SudoicAudioExporter` & `StorageSettings`):**
+  * Ported center-cropped `600×600` JPEG album cover embedding (`APIC` ID3v2.3 frames for MP3, `METADATA_BLOCK_PICTURE` for FLAC) and synced/plain lyrics embedding (`USLT` for MP3, `LYRICS` Vorbis comment for FLAC).
+  * Supports passthrough MP3/FLAC tag injection and `.lrc` sidecar files in `Music/Sudoic/`, controlled by the new **OmniFetch Auto-Tag Exports** switch in Storage Settings.
+* **My Apps Ecosystem Hub (`KavishEcosystemScreen`):**
+  * Dedicated Settings screen (**My Apps & Ecosystem**, `settings/my_apps`) showcasing Kavish's open-source suite (`OmniFetch`, `SystemEQ`, `ListenerMerge`, `Lyrical`, `Wallflow`, `Moodkonsole`, `TermFetch`, `QuillInks`, `EchoHis`, `FamiliarGoof`).
+  * **Bidirectional SystemEQ `.json` Preset Sync:** Auto-detects SystemEQ JSON float arrays (`[dB, ...]`) on EQ preset import and adds a 1-tap **SystemEQ .json** export button in the Equalizer dialog.
+  * **ListenerMerge History Export:** Exports Sudoic's local Room playback history into Spotify-Extended-History JSON right from the Ecosystem Hub.
+
 ## [v3.1.0] — FOSS Cast, Glowing Lyrics & Power Audio (`versionCode = 26`)
 * **FOSS Casting (DLNA / UPnP + FCast — Zero Play Services):**
   * Pure-Kotlin SSDP/UPnP MediaRenderer discovery + SOAP `AVTransport` & `RenderingControl` client (`SetAVTransportURI` with DIDL-Lite metadata/art, Play/Pause/Stop/Seek/Volume/live position polling).

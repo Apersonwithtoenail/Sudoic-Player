@@ -8,7 +8,12 @@ A fast, lightweight (`~19 MB`) Android music player (`com.sudoic.app`) built on 
 
 ---
 
-## Highlights (v3.1.0)
+## Highlights (v3.2.0)
+
+### My Apps Ecosystem & OmniFetch Companion
+* **Live OmniFetch Companion Bridge:** Auto-discover and connect to your PC's [OmniFetch](https://github.com/Apersonwithtoenail/OmniFetch) server over LAN/Tailscale to search & download tracks on PC (`Original / FLAC / MP3 / M4A`), stream PC tracks inside Sudoic with Living Blur + DSP + synced `.lrc`, pull tracks + `.lrc` to `Music/Sudoic/OmniFetch/`, or push the Now Playing track from `More ⋮` straight to OmniFetch.
+* **OmniFetch Auto-Tagging on Exports:** Sudoic exports to `Music/Sudoic/` now embed `600×600` square JPEG cover art (`APIC` / `METADATA_BLOCK_PICTURE`), synced/plain lyrics (`USLT` / `LYRICS`), and `.lrc` sidecars automatically (toggleable in Storage Settings).
+* **SystemEQ & ListenerMerge Sync:** Import/export Linux **SystemEQ** `.json` float-array presets directly in the Equalizer dialog, export listening history to **ListenerMerge** JSON, and explore Kavish's full **My Apps & Ecosystem** hub in Settings.
 
 ### InterTune Visual Engine & Liquid Glass UI
 * **Optical Refractive Liquid Glass:** Powered by `io.github.kyant0:backdrop` AGSL GPU shaders on Android 13+ (with graceful frosted fallback on older devices) and live enable/intensity controls in Appearance & Player settings.
@@ -46,7 +51,7 @@ A fast, lightweight (`~19 MB`) Android music player (`com.sudoic.app`) built on 
 1. Grab the latest signed `app-foss-mobile-arm64-release.apk` from [GitHub Releases](https://github.com/Apersonwithtoenail/Sudoic-Player/releases/latest).
 2. Install directly on Android 8.0+ (`arm64-v8a`). Upgrades from previous Sudoic releases install cleanly in-place without losing your library or settings.
 
-See [CHANGELOG.md](CHANGELOG.md) for the full release history from `v1.3.0` to `v3.1.0`.
+See [CHANGELOG.md](CHANGELOG.md) for the full release history from `v1.3.0` to `v3.2.0`.
 
 ---
 
