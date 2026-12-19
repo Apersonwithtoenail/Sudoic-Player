@@ -13,6 +13,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.request.get
+import io.ktor.client.request.headers
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
@@ -129,8 +130,13 @@ constructor(
         owner: String,
         repo: String,
     ): ContributorsNetworkResult {
-        val rawUrl = "https://raw.githubusercontent.com/$owner/$repo/main/.github/contributors.json"
-        val response: HttpResponse = client.get(rawUrl)
+        val apiUrl = "https://api.github.com/repos/$owner/$repo/contributors?per_page=$ContributorsLimit"
+        val response: HttpResponse = client.get(apiUrl) {
+            headers {
+                append("Accept", "application/vnd.github+json")
+                append("User-Agent", "Sudoic-Player")
+            }
+        }
         return ContributorsNetworkResult(
             status = response.status,
             body = response.bodyAsText(),
@@ -175,7 +181,7 @@ constructor(
 
     private companion object {
         const val ContributorsLimit = 20
-        const val GitHubOwner = "MuwMx"
-        const val GitHubRepo = "Sudoic"
+        const val GitHubOwner = "Apersonwithtoenail"
+        const val GitHubRepo = "Sudoic-Player"
     }
 }

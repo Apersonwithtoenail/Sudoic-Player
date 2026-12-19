@@ -150,6 +150,18 @@ internal fun AboutSuccessContent(
             }
         }
 
+        if (!model.respecters.isEmpty) {
+            item(key = "credits_upstream", contentType = "about_credits") {
+                AboutContentContainer {
+                    CreditsSection(
+                        members = model.respecters,
+                        onOpenUri = onOpenUri,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
+
         item(key = "contributors", contentType = "about_contributors") {
             AboutContentContainer {
                 ContributorsSection(

@@ -30,9 +30,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.ui.screens.settings.components.segmentedSettingsItemShape
+import moe.rukamori.archivetune.ui.settings.SettingsDimensions
 import moe.rukamori.archivetune.ui.theme.LocalYumaColors
+import moe.rukamori.archivetune.ui.theme.yumaGlassCard
 import moe.rukamori.archivetune.utils.ColorExtractor
 import moe.rukamori.archivetune.about.TeamMember
+import moe.rukamori.archivetune.about.TeamMemberCollection
 import androidx.core.graphics.toColorInt
 
 @Composable
@@ -96,6 +100,51 @@ internal fun LeadDeveloperSection(
                 avatarSize = 72.dp,
                 minHeight = 104.dp,
             )
+        }
+    }
+}
+
+@Composable
+internal fun CreditsSection(
+    members: TeamMemberCollection,
+    onOpenUri: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (members.isEmpty) return
+    val colors = LocalYumaColors.current
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        AboutSectionHeader(title = stringResource(R.string.about_respecter))
+
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(1.5.dp),
+        ) {
+            repeat(members.size) { index ->
+                val member = members[index]
+                val shape = remember(index, members.size) { segmentedSettingsItemShape(index, members.size) }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .yumaGlassCard(
+                            shape = shape,
+                            backgroundColor = colors.glassBackground,
+                            borderColor = colors.glassBorder,
+                            strokeWidth = SettingsDimensions.GlassBorderThickness,
+                        ),
+                ) {
+                    TeamMemberListItem(
+                        member = member,
+                        onOpenUri = onOpenUri,
+                        containerColor = Color.Transparent,
+                        avatarSize = 52.dp,
+                        minHeight = 80.dp,
+                    )
+                }
+            }
         }
     }
 }

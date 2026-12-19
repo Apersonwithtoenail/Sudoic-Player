@@ -17,7 +17,7 @@ import moe.rukamori.archivetune.about.AboutTranslationContributorCollection
 import moe.rukamori.archivetune.currentBuildHash
 
 internal const val MaxDisplayedContributors = 20
-internal const val ContributorsReadMoreUrl = "https://github.com/MuwMx/Sudoic/graphs/contributors"
+internal const val ContributorsReadMoreUrl = "https://github.com/Apersonwithtoenail/Sudoic-Player/graphs/contributors"
 
 internal fun buildAboutUiModel(
     contributorsState: AboutContributorsUiState,
@@ -32,35 +32,29 @@ internal fun buildAboutUiModel(
     buildVariant = if (BuildConfig.DEBUG) "DEBUG" else BuildConfig.ARCHITECTURE.uppercase(),
     primaryLinks = AboutLinkCollection.of(
         AboutLinkUiModel(
-            id = "telegram",
-            iconResId = R.drawable.ic_telegram,
-            labelResId = R.string.about_content_desc_telegram,
-            url = "https://t.me/yumaplayer",
-        ),
-        AboutLinkUiModel(
             id = "github",
             iconResId = R.drawable.ic_github,
             labelResId = R.string.about_content_desc_github,
-            url = "https://github.com/MuwMx/Sudoic",
+            url = "https://github.com/Apersonwithtoenail/Sudoic-Player",
         ),
         AboutLinkUiModel(
-            id = "donate",
-            iconResId = R.drawable.ic_coffe,
-            labelResId = R.string.about_content_desc_donate,
-            url = "https://ko-fi.com/muwmix",
+            id = "releases",
+            iconResId = R.drawable.ic_about,
+            labelResId = R.string.about_content_desc_website,
+            url = "https://github.com/Apersonwithtoenail/Sudoic-Player/releases",
         ),
     ),
     leadDeveloper = TeamMember(
-        avatarUrl = "https://avatars.githubusercontent.com/u/138480557?v=4",
-        name = "MuwMix",
+        avatarUrl = "https://avatars.githubusercontent.com/u/256596849?v=4",
+        name = "Apersonwithtoenail",
         positionResId = R.string.about_position_lead_dev,
-        profileUrl = "https://github.com/MuwMx",
+        profileUrl = "https://github.com/Apersonwithtoenail",
         links = AboutLinkCollection.of(
             AboutLinkUiModel(
                 id = "github",
                 iconResId = R.drawable.ic_github,
                 labelResId = R.string.about_content_desc_github,
-                url = "https://github.com/MuwMx",
+                url = "https://github.com/Apersonwithtoenail",
             ),
         ),
     ),
@@ -135,6 +129,62 @@ internal fun buildAboutUiModel(
         ),
     ),
     respecters = TeamMemberCollection.of(
+        TeamMember(
+            avatarUrl = "https://avatars.githubusercontent.com/u/138480557?v=4",
+            name = "MuwMix",
+            positionResId = R.string.about_position_muwmix,
+            profileUrl = "https://github.com/MuwMx/YumaPlayer",
+            links = AboutLinkCollection.of(
+                AboutLinkUiModel(
+                    id = "github",
+                    iconResId = R.drawable.ic_github,
+                    labelResId = R.string.about_content_desc_github,
+                    url = "https://github.com/MuwMx/YumaPlayer",
+                ),
+            ),
+        ),
+        TeamMember(
+            avatarUrl = "https://avatars.githubusercontent.com/u/152180923?v=4",
+            name = "ItzSkyeYT",
+            positionResId = R.string.about_position_itzskyeyt,
+            profileUrl = "https://github.com/ItzSkyeYT/InterTune",
+            links = AboutLinkCollection.of(
+                AboutLinkUiModel(
+                    id = "github",
+                    iconResId = R.drawable.ic_github,
+                    labelResId = R.string.about_content_desc_github,
+                    url = "https://github.com/ItzSkyeYT/InterTune",
+                ),
+            ),
+        ),
+        TeamMember(
+            avatarUrl = "https://avatars.githubusercontent.com/u/107134739?v=4",
+            name = "Rukamori",
+            positionResId = R.string.about_position_rukamori,
+            profileUrl = "https://github.com/rukamori",
+            links = AboutLinkCollection.of(
+                AboutLinkUiModel(
+                    id = "github",
+                    iconResId = R.drawable.ic_github,
+                    labelResId = R.string.about_content_desc_github,
+                    url = "https://github.com/rukamori",
+                ),
+            ),
+        ),
+        TeamMember(
+            avatarUrl = "https://avatars.githubusercontent.com/u/76829190?v=4",
+            name = "Kyant0",
+            positionResId = R.string.about_position_kyant0,
+            profileUrl = "https://github.com/Kyant0/AndroidLiquidGlass",
+            links = AboutLinkCollection.of(
+                AboutLinkUiModel(
+                    id = "github",
+                    iconResId = R.drawable.ic_github,
+                    labelResId = R.string.about_content_desc_github,
+                    url = "https://github.com/Kyant0/AndroidLiquidGlass",
+                ),
+            ),
+        ),
         TeamMember(
             avatarUrl = "https://avatars.githubusercontent.com/u/80542861?v=4",
             name = "MO AGAMY",

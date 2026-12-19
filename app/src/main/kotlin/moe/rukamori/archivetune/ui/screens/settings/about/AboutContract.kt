@@ -10,9 +10,8 @@ import androidx.compose.runtime.Immutable
 import moe.rukamori.archivetune.about.AboutScreenState
 
 internal object AboutContract {
-    const val SOLANA_ADDRESS = "DT3ckdbNuiQMR1mrCpBXCMrhLB19GckVv3YfxsLLiF8z"
-    const val SOLANA_LABEL = "Solana (SOL)"
-    const val GPL_LICENSE_NOTICE = "Based on ArchiveTune by Rukamori.\nSource code available under GPL-3.0."
+    const val GPL_LICENSE_NOTICE =
+        "Sudoic Player by Apersonwithtoenail.\nBased on YumaPlayer (MuwMix), ArchiveTune (Rukamori),\nInterTune (ItzSkyeYT) & InnerTune · GPL-3.0."
 }
 
 typealias AboutUiState = AboutScreenState
