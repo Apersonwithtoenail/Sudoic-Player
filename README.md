@@ -51,7 +51,7 @@ A fast, lightweight (`~19 MB`) Android music player (`com.sudoic.app`) built on 
 1. Grab the latest signed `app-foss-mobile-arm64-release.apk` from [GitHub Releases](https://github.com/Apersonwithtoenail/Sudoic-Player/releases/latest).
 2. Install directly on Android 8.0+ (`arm64-v8a`). Upgrades from previous Sudoic releases install cleanly in-place without losing your library or settings.
 
-See [CHANGELOG.md](CHANGELOG.md) for the full release history from `v1.3.0` to `v3.2.0`.
+See [CHANGELOG.md](CHANGELOG.md) for the full release history from `v1.3.0` to `v3.2.1`.
 
 ---
 

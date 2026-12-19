@@ -4,6 +4,11 @@ All notable changes to **Sudoic Player** (`com.sudoic.app`) are documented here.
 
 ---
 
+## [v3.2.1] — About Section & Upstream Credits (`versionCode = 28`)
+* **Creator & Maintainer Credits:** Updated the About screen lead developer card, repository links, contributors feed, and translation attribution endpoints to **Apersonwithtoenail** (`Apersonwithtoenail/Sudoic-Player`).
+* **Removed Upstream Donation/Social Links:** Removed inherited MuwMix Telegram, Ko-fi, and Solana wallet links from the About identity card.
+* **Visible Credits & Upstream Section:** Added a dedicated **Credits & Upstream** card list right in About crediting **MuwMix** (`YumaPlayer`), **ItzSkyeYT** (`InterTune`), **Rukamori** (`ArchiveTune`), **Kyant0** (`AndroidLiquidGlass`), **MO AGAMY** (`Metrolist`), and **Zion Huang** (`InnerTune`) under GPL-3.0.
+
 ## [v3.2.0] — My Apps Ecosystem, Live OmniFetch Bridge & Auto-Tagging (`versionCode = 27`)
 * **Live OmniFetch Companion Bridge (`OmniFetchClient` & `OmniFetchScreen`):**
   * Connect over Wi-Fi or Tailscale to `Apersonwithtoenail/OmniFetch` (`:8080`), with automatic LAN subnet scanning (`/api/health`) and URL persistence.
