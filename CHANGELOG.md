@@ -4,6 +4,13 @@ All notable changes to **Sudoic Player** (`com.sudoic.app`) are documented here.
 
 ---
 
+## [v3.4.0] — InterTune-Grade Smart Radio & Version Dedup (`versionCode = 31`)
+* **New `InterTuneRadioEngine` (Ported from InterTune's `RadioPage` & `SkipSimilar`):**
+  * Normalizes song titles to a canonical `versionKey` (strips `(Official Video)`, `[Lyrics]`, `(Live)`, `feat.`, etc.) so duplicate uploads of the same song never repeat in your radio queue or Home shelves.
+  * Tracks session-level kept vs skipped songs/artists (`<22s` / `<35%` = skip, `>=55%` / `>=60s` = keep) to down-rank skipped songs/artists and boost artists you enjoy.
+* **`RadioLadder`-Style Auto-Radio Fallback:** If `YouTube.next()` returns only 1 song on a song radio, `YouTubeQueue` automatically falls back to `YouTube.related(relatedEndpoint)` and re-ranks incoming items through `InterTuneRadioEngine`.
+* **Smarter Home "Because you played" Shelves:** Prefers kept (non-skipped) recent plays as seeds (`MAX_SONG_SEEDS = 4`), filters out recently skipped songs, and deduplicates recommendations by `versionKey`.
+
 ## [v3.3.0] — Audio Stability, Auto-Radio Queues & Personalized Home (`versionCode = 30`)
 * **Fixed Audio Distortion / Static:** Restored safe ExoPlayer buffer thresholds (`minBuffer = 10s`, `playback = 750ms`, `rebuffer = 1500ms`), moved `ByteOrder.nativeOrder()` before `AudioLevelMeter.analyzePcm`, added NaN/Inf/denormal guards to biquad EQ and Freeverb comb states, and tamed Freeverb feedback (`max 0.92`) and wet gain (`2.2 → 1.4`) to prevent long-track buildup.
 * **Automatic InterTune-Style Radio Queues:** Enabled `followAutomixPreview = true` by default on single-song `YouTubeQueue` playback (keeping `false` for explicit playlists) so tapping any song automatically builds a full related-tracks radio queue instead of ending after one song.
