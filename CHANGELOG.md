@@ -4,6 +4,11 @@ All notable changes to **Sudoic Player** (`com.sudoic.app`) are documented here.
 
 ---
 
+## [v3.2.2] — Bigger Home Layout, Speed Boost & Link Cleanup (`versionCode = 29`)
+* **Bigger, More Explorable Home Screen:** Enlarged Home shelf cards (`156–188dp`), artist avatars (`136–168dp`), Quick Picks hero height (`340–410dp`), hero carousel height (`470–580dp`), and section spacing (`24dp`) for a bolder, easier-to-browse layout.
+* **Faster Cover Art & Playback Startup:** Disabled Coil's 80ms crossfade transition for instant pop-in during fast scrolling, expanded Coil's RAM cache (`30% → 35%`) and HTTP/2 pool (`maxRequests = 80`, `maxRequestsPerHost = 32`, `24` kept-alive connections for `5 min`, `5s` connect timeout), and tuned ExoPlayer startup buffer down to `350ms` (`800ms` after rebuffer).
+* **Upstream Link Cleanup:** Updated remaining `MuwMx/Sudoic` links in Onboarding, Discord RPC/Settings/Experimental, and AI OpenRouter referer to `Apersonwithtoenail/Sudoic-Player`, and removed leftover MuwMix Telegram/Ko-fi onboarding links.
+
 ## [v3.2.1] — About Section & Upstream Credits (`versionCode = 28`)
 * **Creator & Maintainer Credits:** Updated the About screen lead developer card, repository links, contributors feed, and translation attribution endpoints to **Apersonwithtoenail** (`Apersonwithtoenail/Sudoic-Player`).
 * **Removed Upstream Donation/Social Links:** Removed inherited MuwMix Telegram, Ko-fi, and Solana wallet links from the About identity card.
