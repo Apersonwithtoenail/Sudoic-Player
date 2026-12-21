@@ -51,11 +51,11 @@ internal fun App.createAppImageLoader(context: PlatformContext): ImageLoader {
             .Builder()
             .dispatcher(
                 Dispatcher().apply {
-                    maxRequests = 64
-                    maxRequestsPerHost = 24
+                    maxRequests = 80
+                    maxRequestsPerHost = 32
                 },
-            ).connectionPool(ConnectionPool(16, 2, TimeUnit.MINUTES))
-            .connectTimeout(6, TimeUnit.SECONDS)
+            ).connectionPool(ConnectionPool(24, 5, TimeUnit.MINUTES))
+            .connectTimeout(5, TimeUnit.SECONDS)
             .readTimeout(10, TimeUnit.SECONDS)
             .retryOnConnectionFailure(true)
             .build()
@@ -65,12 +65,12 @@ internal fun App.createAppImageLoader(context: PlatformContext): ImageLoader {
         .components {
             add(OkHttpNetworkFetcherFactory(callFactory = { imageOkHttpClient }))
         }
-        .crossfade(80)
+        .crossfade(false)
         .allowHardware(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
         .memoryCache {
             MemoryCache
                 .Builder()
-                .maxSizePercent(this, 0.30)
+                .maxSizePercent(this, 0.35)
                 .build()
         }
         .diskCache(diskCache)

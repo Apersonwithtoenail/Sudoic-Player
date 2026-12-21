@@ -339,7 +339,7 @@ class DiscordRPC(
         val button2UrlSource = context.dataStore[DiscordActivityButton2UrlSourceKey] ?: "custom"
         val button2CustomUrl =
             context.dataStore[DiscordActivityButton2CustomUrlKey]
-                ?: "https://github.com/MuwMx/Sudoic"
+                ?: "https://github.com/Apersonwithtoenail/Sudoic-Player"
 
         return buildList {
             if (button1Enabled) {

@@ -44,7 +44,7 @@ import moe.rukamori.archivetune.ui.component.MenuState
 import androidx.compose.foundation.gestures.snapping.SnapLayoutInfoProvider
 
 internal val HomeFeedMaxWidth = 1_200.dp
-internal val HomeSectionSpacing = 18.dp
+internal val HomeSectionSpacing = 24.dp
 
 @Immutable
 internal data class HomeFeedMediaContext(

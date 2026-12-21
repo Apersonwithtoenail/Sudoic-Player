@@ -346,7 +346,7 @@ fun DiscordSettings(navController: NavController) {
     val (button2CustomUrl) =
         rememberPreference(
             key = DiscordActivityButton2CustomUrlKey,
-            defaultValue = "https://github.com/MuwMx/Sudoic",
+            defaultValue = "https://github.com/Apersonwithtoenail/Sudoic-Player",
         )
 
     val (activityType, onActivityTypeChange) =
@@ -1006,7 +1006,7 @@ fun RichPresence(
     button2Label: String = "Go to Sudoic",
     button2Enabled: Boolean = true,
     button2UrlSource: String = "custom",
-    button2CustomUrl: String = "https://github.com/MuwMx/Sudoic",
+    button2CustomUrl: String = "https://github.com/Apersonwithtoenail/Sudoic-Player",
     isPlaying: Boolean = false,
 ) {
     val context = LocalContext.current

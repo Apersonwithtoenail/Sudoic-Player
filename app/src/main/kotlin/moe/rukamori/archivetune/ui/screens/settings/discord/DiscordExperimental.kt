@@ -95,7 +95,7 @@ fun DiscordExperimental(navController: NavController) {
     val (button2CustomUrl, onButton2CustomUrlChange) =
         rememberPreference(
             key = DiscordActivityButton2CustomUrlKey,
-            defaultValue = "https://github.com/MuwMx/Sudoic",
+            defaultValue = "https://github.com/Apersonwithtoenail/Sudoic-Player",
         )
 
     val hazeState = remember { HazeState() }
