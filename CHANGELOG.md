@@ -4,6 +4,14 @@ All notable changes to **Sudoic Player** (`com.sudoic.app`) are documented here.
 
 ---
 
+## [v3.3.0] — Audio Stability, Auto-Radio Queues & Personalized Home (`versionCode = 30`)
+* **Fixed Audio Distortion / Static:** Restored safe ExoPlayer buffer thresholds (`minBuffer = 10s`, `playback = 750ms`, `rebuffer = 1500ms`), moved `ByteOrder.nativeOrder()` before `AudioLevelMeter.analyzePcm`, added NaN/Inf/denormal guards to biquad EQ and Freeverb comb states, and tamed Freeverb feedback (`max 0.92`) and wet gain (`2.2 → 1.4`) to prevent long-track buildup.
+* **Automatic InterTune-Style Radio Queues:** Enabled `followAutomixPreview = true` by default on single-song `YouTubeQueue` playback (keeping `false` for explicit playlists) so tapping any song automatically builds a full related-tracks radio queue instead of ending after one song.
+* **Personalized Home & Carousel Mood Chips:**
+  * Seeded `HomeSimilarRecommendationsUseCase` from recent listening history (`database.events()`) as well as `mostPlayedSongs`, dropped the overly strict `album != null` filter, bumped song seeds (`2 → 3`), and shortened cache TTL (`15m → 3m`).
+  * Renamed the recommendation label to **"Because you played"**, guarded null album clicks in `SimilarRecommendationsTitle`, and moved those shelves directly below Quick Picks so they appear above generic seasonal YouTube shelves.
+  * Exposed the Home mood/genre chips (`Relax`, `Feel good`, etc.) directly under the **Carousel** (`HERO`) Quick Picks default mode.
+
 ## [v3.2.2] — Bigger Home Layout, Speed Boost & Link Cleanup (`versionCode = 29`)
 * **Bigger, More Explorable Home Screen:** Enlarged Home shelf cards (`156–188dp`), artist avatars (`136–168dp`), Quick Picks hero height (`340–410dp`), hero carousel height (`470–580dp`), and section spacing (`24dp`) for a bolder, easier-to-browse layout.
 * **Faster Cover Art & Playback Startup:** Disabled Coil's 80ms crossfade transition for instant pop-in during fast scrolling, expanded Coil's RAM cache (`30% → 35%`) and HTTP/2 pool (`maxRequests = 80`, `maxRequestsPerHost = 32`, `24` kept-alive connections for `5 min`, `5s` connect timeout), and tuned ExoPlayer startup buffer down to `350ms` (`800ms` after rebuffer).
