@@ -208,7 +208,7 @@ fun SimilarRecommendationsTitle(
     modifier: Modifier = Modifier,
 ) {
     HomeSectionHeader(
-        label = stringResource(R.string.similar_to),
+        label = stringResource(R.string.because_you_played),
         title = recommendation.title.title,
         thumbnail =
             recommendation.title.thumbnailUrl?.let { thumbnailUrl ->
@@ -232,7 +232,9 @@ fun SimilarRecommendationsTitle(
         onClick = {
             when (recommendation.title) {
                 is Song -> {
-                    navController.navigate("album/${recommendation.title.album!!.id}")
+                    recommendation.title.album?.id?.let { albumId ->
+                        navController.navigate("album/$albumId")
+                    }
                 }
 
                 is Album -> {

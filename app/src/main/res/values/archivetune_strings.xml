@@ -586,6 +586,7 @@
     <string name="about_content_desc_discord">Discord</string>
     <string name="about_content_desc_telegram">Telegram</string>
     <string name="about_content_desc_donate">Donate</string>
+    <string name="because_you_played">Because you played</string>
     <string name="spotify_recently_played">Recently played</string>
     <string name="spotify_frequently_listened">Frequently listened</string>
 </resources>

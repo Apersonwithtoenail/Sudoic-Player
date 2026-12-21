@@ -17,7 +17,7 @@ import moe.rukamori.archivetune.models.MediaMetadata
 class YouTubeQueue(
     internal var endpoint: WatchEndpoint,
     override val preloadItem: MediaMetadata? = null,
-    internal val followAutomixPreview: Boolean = false,
+    internal val followAutomixPreview: Boolean = true,
     private val expandToFullQueueWhenAutoLoadMoreDisabled: Boolean = false,
 ) : Queue {
     private var continuation: String? = null
@@ -67,6 +67,7 @@ class YouTubeQueue(
         ) = YouTubeQueue(
             endpoint = endpoint,
             preloadItem = preloadItem,
+            followAutomixPreview = false,
             expandToFullQueueWhenAutoLoadMoreDisabled = true,
         )
 

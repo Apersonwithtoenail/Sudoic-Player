@@ -41,9 +41,9 @@ class HomeSimilarRecommendationsUseCase
         private val filterAiContent: FilterAiContentUseCase,
     ) {
         companion object {
-            private const val CACHE_TTL_MS = 15L * 60L * 1000L
+            private const val CACHE_TTL_MS = 3L * 60L * 1000L
             private const val MAX_ARTIST_SEEDS = 2
-            private const val MAX_SONG_SEEDS = 2
+            private const val MAX_SONG_SEEDS = 3
 
             @Volatile
             private var cachedResult: List<SimilarRecommendation>? = null
@@ -84,17 +84,23 @@ class HomeSimilarRecommendationsUseCase
                             .filter { it.artist.blockedAt == null && it.artist.isYouTubeArtist }
                 }
 
-                var topSongs =
+                val recentSongs =
                     database
-                        .mostPlayedSongs(fromTimeStamp, limit = 10)
+                        .events()
                         .first()
-                        .filter { it.album != null }
+                        .asSequence()
+                        .map { it.song }
+                        .distinctBy { it.id }
+                        .take(5)
+                        .toList()
+
+                var topSongs =
+                    (
+                        recentSongs +
+                            database.mostPlayedSongs(fromTimeStamp, limit = 10).first()
+                    ).distinctBy { it.id }
                 if (topSongs.isEmpty()) {
-                    topSongs =
-                        database
-                            .mostPlayedSongs(0L, limit = 10)
-                            .first()
-                            .filter { it.album != null }
+                    topSongs = database.mostPlayedSongs(0L, limit = 10).first()
                 }
 
                 val combined =

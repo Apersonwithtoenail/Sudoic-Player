@@ -320,12 +320,24 @@ internal fun HomeContent(
                         }
                     }
 
+                    if (uiState.quickPicksDisplayMode == moe.rukamori.archivetune.constants.QuickPicksDisplayMode.HERO) {
+                        homeCategoryChipsSection(
+                            uiState = uiState,
+                            onAction = onAction,
+                        )
+                    }
+
                     homeCommunitySection(
                         uiState = uiState,
                         mediaContext = mediaContext,
                     )
 
                     if (!isFilterActive) {
+                        homeSimilarRecommendationsSection(
+                            uiState = uiState,
+                            mediaContext = mediaContext,
+                        )
+
                         if (uiState.speedDialItems.isNotEmpty()) {
                             sectionSpacer("speed_dial")
                             item(
@@ -413,11 +425,6 @@ internal fun HomeContent(
                             forgottenItemWidth = forgottenItemWidth,
                             forgottenFavoritesGridState = forgottenFavoritesGridState,
                             forgottenSnapLayoutInfoProvider = forgottenSnapLayoutInfoProvider,
-                        )
-
-                        homeSimilarRecommendationsSection(
-                            uiState = uiState,
-                            mediaContext = mediaContext,
                         )
                     }
 

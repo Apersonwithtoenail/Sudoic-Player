@@ -354,8 +354,8 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
 
         reverbWet = (config.reverbMixPercent.coerceIn(0, 100) / 100.0)
         val roomNorm = (config.reverbRoomSizePercent.coerceIn(0, 100) / 100.0)
-        reverbFeedback = 0.72 + 0.24 * roomNorm // 0.72 .. 0.96 tail decay
-        reverbDamp = 0.42 - 0.24 * roomNorm // Larger rooms sound airier
+        reverbFeedback = 0.70 + 0.22 * roomNorm // 0.70 .. 0.92 clean tail decay (prevents buildup/static)
+        reverbDamp = 0.42 - 0.22 * roomNorm // Larger rooms sound airier
         val reverbActive = channelCount == 2 && reverbWet > 0.005
 
         adaptiveLoudnessActive = config.adaptiveLoudnessEnabled
@@ -382,6 +382,9 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
 
         refreshCoefficientsIfNeeded()
 
+        val inOrder = inputBuffer.order()
+        inputBuffer.order(ByteOrder.nativeOrder())
+
         val isFloat = encoding == C.ENCODING_PCM_FLOAT
         if (AudioLevelMeter.isWatched) {
             AudioLevelMeter.analyzePcm(
@@ -393,6 +396,7 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
         }
 
         if (!processingActive) {
+            inputBuffer.order(inOrder)
             val output = replaceOutputBuffer(inputBuffer.remaining())
             output.order(ByteOrder.nativeOrder())
             output.put(inputBuffer)
@@ -403,14 +407,14 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
         val bytesPerSample = if (isFloat) 4 else 2
         val frameSizeBytes = bytesPerSample * channelCount
         val frames = inputBuffer.remaining() / frameSizeBytes
-        if (frames <= 0) return
+        if (frames <= 0) {
+            inputBuffer.order(inOrder)
+            return
+        }
 
         val outputBytes = frames * frameSizeBytes
         val output = replaceOutputBuffer(outputBytes)
         output.order(ByteOrder.nativeOrder())
-
-        val inOrder = inputBuffer.order()
-        inputBuffer.order(ByteOrder.nativeOrder())
 
         val channels = channelCount
         val gain = totalLinearGain
@@ -444,9 +448,13 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
                         if (!bandActive[band]) continue
                         val stateIdx = band * channels + ch
                         val out = b0[band] * sample + z1[stateIdx]
-                        z1[stateIdx] = b1[band] * sample - a1[band] * out + z2[stateIdx]
-                        z2[stateIdx] = b2[band] * sample - a2[band] * out
-                        sample = out
+                        var nextZ1 = b1[band] * sample - a1[band] * out + z2[stateIdx]
+                        var nextZ2 = b2[band] * sample - a2[band] * out
+                        if (!nextZ1.isFinite() || abs(nextZ1) < 1e-18) nextZ1 = 0.0
+                        if (!nextZ2.isFinite() || abs(nextZ2) < 1e-18) nextZ2 = 0.0
+                        z1[stateIdx] = nextZ1
+                        z2[stateIdx] = nextZ2
+                        sample = if (out.isFinite()) out else 0.0
                     }
                 }
 
@@ -519,18 +527,22 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
                     val bufL = combBufL[c]
                     val idxL = combIdxL[c]
                     val outL = bufL[idxL]
-                    val stL = outL * curDamp2 + combStoreL[c] * curDamp1
+                    var stL = outL * curDamp2 + combStoreL[c] * curDamp1
+                    if (!stL.isFinite() || abs(stL) < 1e-18) stL = 0.0
                     combStoreL[c] = stL
-                    bufL[idxL] = monoIn + stL * curFb
+                    val writeL = monoIn + stL * curFb
+                    bufL[idxL] = if (writeL.isFinite()) writeL else 0.0
                     combIdxL[c] = if (idxL + 1 >= bufL.size) 0 else idxL + 1
                     accL += outL
 
                     val bufR = combBufR[c]
                     val idxR = combIdxR[c]
                     val outR = bufR[idxR]
-                    val stR = outR * curDamp2 + combStoreR[c] * curDamp1
+                    var stR = outR * curDamp2 + combStoreR[c] * curDamp1
+                    if (!stR.isFinite() || abs(stR) < 1e-18) stR = 0.0
                     combStoreR[c] = stR
-                    bufR[idxR] = monoIn + stR * curFb
+                    val writeR = monoIn + stR * curFb
+                    bufR[idxR] = if (writeR.isFinite()) writeR else 0.0
                     combIdxR[c] = if (idxR + 1 >= bufR.size) 0 else idxR + 1
                     accR += outR
                 }
@@ -553,7 +565,7 @@ class TenBandEqAudioProcessor : BaseAudioProcessor() {
                     accR = outR
                 }
 
-                val wetGain = curReverbWet * 2.2
+                val wetGain = curReverbWet * 1.4
                 frameSamples[0] = dryL * curReverbDry + (accL * 0.85 + accR * 0.15) * wetGain
                 frameSamples[1] = dryR * curReverbDry + (accR * 0.85 + accL * 0.15) * wetGain
             }
