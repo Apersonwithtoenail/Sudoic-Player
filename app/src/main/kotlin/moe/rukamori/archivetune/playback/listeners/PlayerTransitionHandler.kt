@@ -98,6 +98,8 @@ internal class PlayerTransitionHandler(
     private var pagingJob: Job? = null
     private var pagingQueue: Queue? = null
     private var lastTasteSongId: String? = null
+    private var lastTasteTitle: String? = null
+    private var lastTasteArtistNames: List<String> = emptyList()
     private var lastTasteArtistIds: List<String> = emptyList()
     private var lastTasteDurationMs: Long = 0L
     private var lastTasteStartedAtElapsedMs: Long = 0L
@@ -190,9 +192,20 @@ internal class PlayerTransitionHandler(
                     durationMs = lastTasteDurationMs,
                 )
             }
+            runCatching {
+                moe.rukamori.archivetune.playback.queue.InterTuneRadioEngine.recordPlaybackOutcome(
+                    songId = prevSongId,
+                    title = lastTasteTitle,
+                    artistNames = lastTasteArtistNames,
+                    playedMs = playedMs,
+                    durationMs = lastTasteDurationMs,
+                )
+            }
         }
         val nextMeta = mediaItem?.metadata ?: player.currentMetadata
         lastTasteSongId = mediaItem?.mediaId?.takeIf { it.isNotBlank() } ?: nextMeta?.id
+        lastTasteTitle = nextMeta?.title
+        lastTasteArtistNames = nextMeta?.artists?.map { it.name }.orEmpty()
         lastTasteArtistIds = nextMeta?.artists?.mapNotNull { it.id } ?: emptyList()
         lastTasteDurationMs = (nextMeta?.duration?.takeIf { it > 0 }?.toLong()?.times(1000L)) ?: 0L
         lastTasteStartedAtElapsedMs = if (lastTasteSongId != null) SystemClock.elapsedRealtime() else 0L

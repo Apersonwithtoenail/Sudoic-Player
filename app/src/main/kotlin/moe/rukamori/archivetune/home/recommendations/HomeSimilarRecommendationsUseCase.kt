@@ -26,6 +26,7 @@ import moe.rukamori.archivetune.innertube.models.YTItem
 import moe.rukamori.archivetune.innertube.models.filterExplicit
 import moe.rukamori.archivetune.innertube.models.filterVideo
 import moe.rukamori.archivetune.models.SimilarRecommendation
+import moe.rukamori.archivetune.playback.queue.InterTuneRadioEngine
 import moe.rukamori.archivetune.utils.OfflineModeState
 import moe.rukamori.archivetune.utils.dataStore
 import moe.rukamori.archivetune.utils.get
@@ -43,7 +44,7 @@ class HomeSimilarRecommendationsUseCase
         companion object {
             private const val CACHE_TTL_MS = 3L * 60L * 1000L
             private const val MAX_ARTIST_SEEDS = 2
-            private const val MAX_SONG_SEEDS = 3
+            private const val MAX_SONG_SEEDS = 4
 
             @Volatile
             private var cachedResult: List<SimilarRecommendation>? = null
@@ -84,21 +85,25 @@ class HomeSimilarRecommendationsUseCase
                             .filter { it.artist.blockedAt == null && it.artist.isYouTubeArtist }
                 }
 
+                val keptIds = InterTuneRadioEngine.recentKeptSeedIds(limit = 4).toSet()
                 val recentSongs =
                     database
                         .events()
                         .first()
                         .asSequence()
                         .map { it.song }
+                        .filterNot { InterTuneRadioEngine.isRecentlySkipped(it.id, it.title, it.artists.firstOrNull()?.name) }
                         .distinctBy { it.id }
-                        .take(5)
+                        .sortedByDescending { if (it.id in keptIds) 1 else 0 }
+                        .take(6)
                         .toList()
 
                 var topSongs =
                     (
                         recentSongs +
                             database.mostPlayedSongs(fromTimeStamp, limit = 10).first()
-                    ).distinctBy { it.id }
+                    ).filterNot { InterTuneRadioEngine.isRecentlySkipped(it.id, it.title, it.artists.firstOrNull()?.name) }
+                        .distinctBy { it.id }
                 if (topSongs.isEmpty()) {
                     topSongs = database.mostPlayedSongs(0L, limit = 10).first()
                 }
@@ -147,17 +152,23 @@ class HomeSimilarRecommendationsUseCase
                                             YouTube.next(WatchEndpoint(videoId = song.id)).getOrNull()?.relatedEndpoint
                                                 ?: return@async null
                                         val page = YouTube.related(endpoint).getOrNull() ?: return@async null
+                                        val seenVersions = HashSet<String>()
                                         val filtered =
                                             filterAiContent(
                                                 (
-                                                    page.songs.shuffled().take(8) +
+                                                    page.songs.shuffled().take(10) +
                                                         page.albums.shuffled().take(4) +
                                                         page.artists.shuffled().take(4) +
                                                         page.playlists.shuffled().take(4)
                                                 ).filterExplicit(hideExplicit)
                                                     .filterVideo(hideVideo)
                                                     .filterBlockedArtists(blockedArtistIds)
-                                                    .filterNot { it.id in knownSongIds },
+                                                    .filterNot { it.id in knownSongIds }
+                                                    .filterNot { InterTuneRadioEngine.isRecentlySkipped(it.id, it.title) }
+                                                    .filter { item ->
+                                                        val v = InterTuneRadioEngine.versionKey(item.title, null)
+                                                        v == null || seenVersions.add(v)
+                                                    },
                                                 aiContentFilterPolicy,
                                             ).shuffled()
                                         if (filtered.isEmpty()) null else SimilarRecommendation(title = song, items = filtered)
