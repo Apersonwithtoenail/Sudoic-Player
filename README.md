@@ -8,7 +8,7 @@ A fast, lightweight (`~19 MB`) Android music player (`com.sudoic.app`) built on 
 
 ---
 
-## Highlights (v3.2.0)
+## Highlights (v3.5.0)
 
 ### My Apps Ecosystem & OmniFetch Companion
 * **Live OmniFetch Companion Bridge:** Auto-discover and connect to your PC's [OmniFetch](https://github.com/Apersonwithtoenail/OmniFetch) server over LAN/Tailscale to search & download tracks on PC (`Original / FLAC / MP3 / M4A`), stream PC tracks inside Sudoic with Living Blur + DSP + synced `.lrc`, pull tracks + `.lrc` to `Music/Sudoic/OmniFetch/`, or push the Now Playing track from `More ⋮` straight to OmniFetch.

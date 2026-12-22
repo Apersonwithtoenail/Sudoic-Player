@@ -4,6 +4,13 @@ All notable changes to **Sudoic Player** (`com.sudoic.app`) are documented here.
 
 ---
 
+## [v3.5.0] — Faster DNS, Studio Audio Priority, Song-First Search & Offline Filter (`versionCode = 32`)
+* **IPv4-Preferred DNS with IPv6 Fallback:** Wraps system and custom DoH DNS lookups in `InnerTubeHttp` so IPv4 connects immediately when broken IPv6 stalls, with automatic fallback on IPv6-only networks.
+* **Official / Original Audio Track Priority:** Added optional `audioTrack` parsing in `PlayerResponse` and updated `PlaybackFormatSelector` to prioritize original/default audio tracks over dubbed or alternate tracks.
+* **Song-Over-Music-Video Search Priority:** Stably ranks official studio audio tracks (`MUSIC_VIDEO_TYPE_ATV`) ahead of music videos (`OMV`/`UGC`) in search summary and default result lists.
+* **Library `Offline` (Cached) Songs Filter:** Added an **Offline** filter chip next to **Downloaded** showing every track playable offline from either `downloadCache` or `playerCache`.
+* **Download Storage-Full & Corrupt Index Safety:** Pauses downloads cleanly on `ENOSPC` / low-storage failures, guards download index cursor reads against unreadable entries, and checks free storage (`StatFs`) before exporting to MediaStore.
+
 ## [v3.4.0] — InterTune-Grade Smart Radio & Version Dedup (`versionCode = 31`)
 * **New `InterTuneRadioEngine` (Ported from InterTune's `RadioPage` & `SkipSimilar`):**
   * Normalizes song titles to a canonical `versionKey` (strips `(Official Video)`, `[Lyrics]`, `(Live)`, `feat.`, etc.) so duplicate uploads of the same song never repeat in your radio queue or Home shelves.
