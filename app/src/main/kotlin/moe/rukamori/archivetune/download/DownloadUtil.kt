@@ -15,7 +15,9 @@ import android.content.ContentValues
 import android.net.ConnectivityManager
 import android.os.Build
 import android.os.Environment
+import android.os.StatFs
 import android.provider.MediaStore
+import timber.log.Timber
 import androidx.media3.datasource.DataSourceInputStream
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
@@ -251,6 +253,18 @@ class DownloadUtil
                             }
                             if (download.state == Download.STATE_COMPLETED) {
                                 exportCachedSongToMediaStore(download.request.id)
+                            } else if (download.state == Download.STATE_FAILED) {
+                                val message = finalException?.message.orEmpty()
+                                val isStorageFull =
+                                    message.contains("ENOSPC", ignoreCase = true) ||
+                                        message.contains("No space left", ignoreCase = true) ||
+                                        message.contains("storage full", ignoreCase = true)
+                                if (isStorageFull) {
+                                    Timber.w(finalException, "Download paused/failed: storage full for %s", download.request.id)
+                                    runCatching { downloadManager.pauseDownloads() }
+                                } else {
+                                    Timber.w(finalException, "Download failed for %s", download.request.id)
+                                }
                             }
                         }
                     },
@@ -260,9 +274,21 @@ class DownloadUtil
         init {
             downloadScope.launch {
                 val result = mutableMapOf<String, Download>()
-                val cursor = downloadManager.downloadIndex.getDownloads()
-                while (cursor.moveToNext()) {
-                    result[cursor.download.request.id] = cursor.download
+                runCatching {
+                    val cursor = downloadManager.downloadIndex.getDownloads()
+                    try {
+                        while (cursor.moveToNext()) {
+                            runCatching {
+                                result[cursor.download.request.id] = cursor.download
+                            }.onFailure { err ->
+                                Timber.w(err, "Skipping unreadable download index entry")
+                            }
+                        }
+                    } finally {
+                        runCatching { cursor.close() }
+                    }
+                }.onFailure { err ->
+                    Timber.w(err, "Failed reading download index")
                 }
                 downloads.value = result
             }
@@ -298,6 +324,27 @@ class DownloadUtil
 
         fun getDownload(songId: String): Flow<Download?> = downloads.map { it[songId] }
 
+        fun getOfflineSongIds(): Set<String> {
+            val ids = mutableSetOf<String>()
+            downloads.value.forEach { (id, download) ->
+                if (download.state == Download.STATE_COMPLETED) {
+                    ids.add(id)
+                }
+            }
+            runCatching { ids.addAll(downloadCache.keys) }
+            runCatching { ids.addAll(playerCache.keys) }
+            return ids
+        }
+
+        private fun hasSufficientExportStorage(minBytes: Long = MIN_EXPORT_FREE_BYTES): Boolean =
+            runCatching {
+                val targetDir =
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
+                        ?: context.filesDir
+                val statFs = StatFs(targetDir.path)
+                statFs.availableBytes >= minBytes
+            }.getOrDefault(true)
+
         private fun buildSongUrlCacheKey(
             mediaId: String,
             requestedAudioQuality: AudioQuality,
@@ -306,6 +353,10 @@ class DownloadUtil
         private fun exportCachedSongToMediaStore(mediaId: String) {
             downloadScope.launch {
                 runCatching {
+                    if (!hasSufficientExportStorage()) {
+                        Timber.w("Skipping export for %s: critically low storage", mediaId)
+                        return@runCatching
+                    }
                     val songWithArtists = database.getSongByIdBlocking(mediaId) ?: return@runCatching
                     val title = songWithArtists.song.title.ifBlank { mediaId }
                     val artist = songWithArtists.artists.joinToString(", ") { it.name }.ifBlank { "Unknown Artist" }
@@ -404,5 +455,6 @@ class DownloadUtil
             private const val MAX_DOWNLOAD_HTTP_REQUESTS = 24
             private const val DOWNLOAD_CONNECTION_KEEP_ALIVE_MINUTES = 5L
             private const val DOWNLOAD_WRITE_BUFFER_SIZE = 256 * 1024
+            private const val MIN_EXPORT_FREE_BYTES = 16L * 1024L * 1024L
         }
     }

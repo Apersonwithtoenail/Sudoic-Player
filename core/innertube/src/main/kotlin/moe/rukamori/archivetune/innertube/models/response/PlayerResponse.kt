@@ -68,9 +68,25 @@ data class PlayerResponse(
             val lastModified: Long?,
             val signatureCipher: String?,
             val cipher: String?,
+            val audioTrack: AudioTrack? = null,
         ) {
+            @Serializable
+            data class AudioTrack(
+                val displayName: String? = null,
+                val id: String? = null,
+                val audioIsDefault: Boolean? = null,
+            )
+
             val isAudio: Boolean
                 get() = width == null
+
+            val isOriginalOrDefaultAudio: Boolean
+                get() {
+                    val track = audioTrack ?: return true
+                    val label = track.displayName.orEmpty()
+                    if (label.contains("original", ignoreCase = true)) return true
+                    return track.audioIsDefault == true && !label.contains("dubbed", ignoreCase = true)
+                }
         }
     }
 

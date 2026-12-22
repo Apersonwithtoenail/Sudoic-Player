@@ -30,6 +30,9 @@ import moe.rukamori.archivetune.innertube.SearchFilter.Companion.FILTER_FEATURED
 import moe.rukamori.archivetune.innertube.SearchFilter.Companion.FILTER_SONG
 import moe.rukamori.archivetune.innertube.SearchFilter.Companion.FILTER_VIDEO
 import moe.rukamori.archivetune.innertube.models.SongItem
+import moe.rukamori.archivetune.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_ATV
+import moe.rukamori.archivetune.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_OMV
+import moe.rukamori.archivetune.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_UGC
 import moe.rukamori.archivetune.innertube.models.YTItem
 import moe.rukamori.archivetune.innertube.models.filterExplicit
 import moe.rukamori.archivetune.innertube.models.filterVideo
@@ -114,7 +117,12 @@ class OnlineSearchViewModel
                                 summaries =
                                     contentFilteredPage.summaries.mapNotNull { summary ->
                                         summary
-                                            .copy(items = filterAiContent(summary.items, aiContentFilterPolicy))
+                                            .copy(
+                                                items =
+                                                    prioritizeOfficialSongs(
+                                                        filterAiContent(summary.items, aiContentFilterPolicy),
+                                                    ),
+                                            )
                                             .takeIf { filteredSummary -> filteredSummary.items.isNotEmpty() }
                                     },
                             )
@@ -194,7 +202,7 @@ class OnlineSearchViewModel
         ): List<YTItem> =
             when (sort) {
                 OnlineSearchSort.DEFAULT -> {
-                    items
+                    prioritizeOfficialSongs(items)
                 }
 
                 OnlineSearchSort.VIEWS -> {
@@ -207,4 +215,26 @@ class OnlineSearchViewModel
                         ).map { it.value }
                 }
             }
+
+        private fun prioritizeOfficialSongs(items: List<YTItem>): List<YTItem> {
+            if (items.size <= 1) return items
+            return items
+                .withIndex()
+                .sortedWith(
+                    compareBy<IndexedValue<YTItem>> { indexed ->
+                        val item = indexed.value
+                        if (item !is SongItem) return@compareBy 2
+                        val type =
+                            item.endpoint
+                                ?.watchEndpointMusicSupportedConfigs
+                                ?.watchEndpointMusicConfig
+                                ?.musicVideoType
+                        when (type) {
+                            MUSIC_VIDEO_TYPE_ATV -> 0
+                            MUSIC_VIDEO_TYPE_OMV, MUSIC_VIDEO_TYPE_UGC -> 3
+                            else -> 1
+                        }
+                    }.thenBy { it.index },
+                ).map { it.value }
+        }
     }

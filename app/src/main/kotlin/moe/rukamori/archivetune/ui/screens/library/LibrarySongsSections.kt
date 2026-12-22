@@ -90,6 +90,11 @@ fun SongsFilterRow(
             onClick = { onFilterChange(SongFilter.DOWNLOADED) },
         )
         SongSubFilterChip(
+            label = stringResource(R.string.filter_offline),
+            selected = filter == SongFilter.OFFLINE,
+            onClick = { onFilterChange(SongFilter.OFFLINE) },
+        )
+        SongSubFilterChip(
             label = stringResource(R.string.all_songs),
             selected = filter == SongFilter.LIBRARY,
             onClick = { onFilterChange(SongFilter.LIBRARY) },
@@ -308,12 +313,14 @@ fun SongsEmptySection(
     val filterNameRes = when (filter) {
         SongFilter.LIKED -> R.string.filter_liked
         SongFilter.DOWNLOADED -> R.string.filter_downloaded
+        SongFilter.OFFLINE -> R.string.filter_offline
         SongFilter.LIBRARY -> R.string.all_songs
     }
     LibraryEmptyState(
         iconRes = when (filter) {
             SongFilter.LIKED -> R.drawable.favorite
             SongFilter.DOWNLOADED -> R.drawable.offline
+            SongFilter.OFFLINE -> R.drawable.offline
             SongFilter.LIBRARY -> R.drawable.music_note
         },
         title = stringResource(R.string.no_results_found),

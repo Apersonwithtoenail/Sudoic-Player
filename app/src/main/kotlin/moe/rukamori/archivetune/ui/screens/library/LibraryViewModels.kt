@@ -172,6 +172,49 @@ class LibrarySongsViewModel
                                     }
                             }
                         }
+
+                        SongFilter.OFFLINE -> {
+                            downloadUtil.downloads.flatMapLatest { downloads ->
+                                val offlineIds = downloadUtil.getOfflineSongIds()
+                                database
+                                    .allSongs()
+                                    .flowOn(Dispatchers.IO)
+                                    .map { songs ->
+                                        songs.filter { song: Song ->
+                                            song.id in offlineIds || downloads[song.id]?.state == Download.STATE_COMPLETED
+                                        }
+                                    }.map { songs ->
+                                        when (sortType) {
+                                            SongSortType.CREATE_DATE -> {
+                                                songs.sortedBy { song: Song ->
+                                                    downloads[song.id]?.updateTimeMs ?: song.song.dateDownload?.let {
+                                                        it.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+                                                    } ?: 0L
+                                                }
+                                            }
+
+                                            SongSortType.NAME -> {
+                                                songs.sortedBy { song: Song -> song.song.title }
+                                            }
+
+                                            SongSortType.ARTIST -> {
+                                                val collator =
+                                                    Collator.getInstance(Locale.getDefault())
+                                                collator.strength = Collator.PRIMARY
+                                                songs.sortedWith(
+                                                    compareBy<Song, String>(collator) { song ->
+                                                        song.artists.joinToString("") { artist -> artist.name }
+                                                    },
+                                                )
+                                            }
+
+                                            SongSortType.PLAY_TIME -> {
+                                                songs.sortedBy { song: Song -> song.song.totalPlayTime }
+                                            }
+                                        }.reversed(descending).filterExplicit(hideExplicit)
+                                    }
+                            }
+                        }
                     }
                 }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
@@ -184,6 +227,7 @@ class LibrarySongsViewModel
                         SongFilter.LIKED -> syncUtils.syncLikedSongs()
                         SongFilter.LIBRARY -> syncUtils.syncLibrarySongs()
                         SongFilter.DOWNLOADED -> Unit
+                        SongFilter.OFFLINE -> Unit
                     }
                 } catch (e: Exception) {
                     reportException(e)

@@ -455,6 +455,7 @@ enum class SongFilter {
     LIBRARY,
     LIKED,
     DOWNLOADED,
+    OFFLINE,
 }
 
 enum class ArtistFilter {

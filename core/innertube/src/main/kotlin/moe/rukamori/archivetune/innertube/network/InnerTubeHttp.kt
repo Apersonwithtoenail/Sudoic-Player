@@ -29,6 +29,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
+import java.net.Inet4Address
+import java.net.InetAddress
 import moe.rukamori.archivetune.innertube.models.YouTubeClient
 import moe.rukamori.archivetune.innertube.proxy.RotatingProxySelector
 import moe.rukamori.archivetune.innertube.utils.sha1
@@ -75,11 +77,31 @@ internal class InnerTubeHttp {
             rebuildClient()
         }
 
-    var dns: Dns = Dns.SYSTEM
+    var dns: Dns = ipv4PreferredDns(Dns.SYSTEM)
         set(value) {
-            field = value
+            field = ipv4PreferredDns(value)
             rebuildClient()
         }
+
+    private fun ipv4PreferredDns(delegate: Dns): Dns =
+        if (delegate is Ipv4PreferredDns) {
+            delegate
+        } else {
+            Ipv4PreferredDns(delegate)
+        }
+
+    private class Ipv4PreferredDns(
+        private val delegate: Dns,
+    ) : Dns {
+        override fun lookup(hostname: String): List<InetAddress> {
+            val addresses = delegate.lookup(hostname)
+            if (addresses.size <= 1) return addresses
+            val ipv4 = addresses.filterIsInstance<Inet4Address>()
+            if (ipv4.isEmpty() || ipv4.size == addresses.size) return addresses
+            val others = addresses.filterNot { it is Inet4Address }
+            return ipv4 + others
+        }
+    }
 
     private var httpClient: HttpClient = createClient()
 

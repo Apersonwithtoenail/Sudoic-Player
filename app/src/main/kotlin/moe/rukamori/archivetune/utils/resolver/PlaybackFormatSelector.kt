@@ -71,13 +71,15 @@ object PlaybackFormatSelector {
             }
 
         val preferHigher =
-            compareByDescending<PlayerResponse.StreamingData.Format> { it.url != null }
+            compareByDescending<PlayerResponse.StreamingData.Format> { it.isOriginalOrDefaultAudio }
+                .thenByDescending { it.url != null }
                 .thenByDescending { it.bitrate }
                 .thenByDescending { codecRank(extractCodec(it.mimeType)) }
                 .thenByDescending { it.audioSampleRate ?: 0 }
 
         val preferLowerAboveTarget =
-            compareByDescending<PlayerResponse.StreamingData.Format> { it.url != null }
+            compareByDescending<PlayerResponse.StreamingData.Format> { it.isOriginalOrDefaultAudio }
+                .thenByDescending { it.url != null }
                 .thenBy { it.bitrate }
                 .thenByDescending { codecRank(extractCodec(it.mimeType)) }
                 .thenByDescending { it.audioSampleRate ?: 0 }
