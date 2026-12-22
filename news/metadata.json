@@ -1,0 +1,29 @@
+[
+  {
+    "id": "v3.5.0.md",
+    "Title": "Sudoic v3.5.0 — Faster DNS, Studio Audio & Offline Filter",
+    "Description": "IPv4-preferred DNS with IPv6 fallback, original/default audio track priority, song-first search ranking, a new Library Offline (cached) filter chip, and storage-full download safety.",
+    "ImageURL": [],
+    "Important": true,
+    "Author": "Apersonwithtoenail",
+    "Date": 1797906600000
+  },
+  {
+    "id": "v3.4.0.md",
+    "Title": "Sudoic v3.4.0 — InterTune-Grade Smart Radio & Version Dedup",
+    "Description": "New InterTuneRadioEngine with canonical versionKey deduplication, session skip/keep affinity tracking, RadioLadder fallback, and smarter 'Because you played' Home shelves.",
+    "ImageURL": [],
+    "Important": false,
+    "Author": "Apersonwithtoenail",
+    "Date": 1797820200000
+  },
+  {
+    "id": "v3.3.0.md",
+    "Title": "Sudoic v3.3.0 — Audio Stability, Auto-Radio & Mood Chips",
+    "Description": "Fixed distortion/static with safer ExoPlayer buffers and DSP guards, enabled automatic single-song radio queues, and moved 'Because you played' shelves right under Quick Picks.",
+    "ImageURL": [],
+    "Important": false,
+    "Author": "Apersonwithtoenail",
+    "Date": 1797733800000
+  }
+]
