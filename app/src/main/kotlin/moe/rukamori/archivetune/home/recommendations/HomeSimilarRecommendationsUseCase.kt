@@ -21,6 +21,7 @@ import moe.rukamori.archivetune.constants.HideVideoKey
 import moe.rukamori.archivetune.db.MusicDatabase
 import moe.rukamori.archivetune.extensions.filterBlockedArtists
 import moe.rukamori.archivetune.innertube.YouTube
+import moe.rukamori.archivetune.innertube.models.SongItem
 import moe.rukamori.archivetune.innertube.models.WatchEndpoint
 import moe.rukamori.archivetune.innertube.models.YTItem
 import moe.rukamori.archivetune.innertube.models.filterExplicit
@@ -175,7 +176,66 @@ class HomeSimilarRecommendationsUseCase
                                     }
                                 }
 
-                        (artistJobs.awaitAll() + songJobs.awaitAll()).filterNotNull().shuffled()
+                        val resolvedArtist = (artistJobs.awaitAll() + songJobs.awaitAll()).filterNotNull()
+
+                        // Assemble a cross-lane "Discover something new" row of strictly never-heard songs
+                        // using InterTune's 5-lane quota & diversity engine.
+                        val heardIds = knownSongIds + recentSongs.map { it.id }
+                        val heardVersions =
+                            (recentSongs + topSongs)
+                                .mapNotNull { InterTuneRadioEngine.versionKey(it.title, it.artists.firstOrNull()?.name) }
+                                .toSet()
+                        val exploreCandidates =
+                            resolvedArtist
+                                .flatMap { rec ->
+                                    rec.items.filterIsInstance<SongItem>().mapIndexed { idx, songItem ->
+                                        val isNeverHeard =
+                                            songItem.id !in heardIds &&
+                                                (InterTuneRadioEngine.versionKey(songItem.title, songItem.artists.firstOrNull()?.name) !in heardVersions)
+                                        RecommendationCandidate(
+                                            song = songItem,
+                                            lane =
+                                                if (isNeverHeard) {
+                                                    RecommendationLane.EXPLORE
+                                                } else {
+                                                    RecommendationLane.RELATED
+                                                },
+                                            score = 1.0 - (idx * 0.03),
+                                            reason =
+                                                if (isNeverHeard) {
+                                                    "New to you"
+                                                } else {
+                                                    "Because you played ${rec.title.title}"
+                                                },
+                                            seedId = rec.title.id,
+                                            artistId = songItem.artists.firstOrNull()?.id,
+                                        )
+                                    }
+                                }
+                        val discoverItems =
+                            InterTuneLaneEngine
+                                .assembleRow(
+                                    candidatesByLane = exploreCandidates.groupBy { it.lane },
+                                    rowSize = 12,
+                                    mode = RecommendationMode.DISCOVER,
+                                    heardSongIds = heardIds,
+                                    heardVersionKeys = heardVersions,
+                                ).map { it.song }
+
+                        val orderedShelves =
+                            resolvedArtist.sortedByDescending { rec ->
+                                if (rec.title.id in keptIds) 1 else 0
+                            }
+                        if (discoverItems.isNotEmpty() && topSongs.isNotEmpty()) {
+                            listOf(
+                                SimilarRecommendation(
+                                    title = topSongs.first(),
+                                    items = discoverItems,
+                                ),
+                            ) + orderedShelves
+                        } else {
+                            orderedShelves
+                        }
                     }
 
                 if (combined.isNotEmpty()) {
