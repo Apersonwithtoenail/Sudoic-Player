@@ -185,6 +185,37 @@ class BackupRestoreViewModel
                 )
         }
 
+        fun mergeBackup(
+            context: Context,
+            uri: Uri,
+        ) {
+            viewModelScope.launch(Dispatchers.IO) {
+                emitProgress(
+                    title = "Merging backup",
+                    step = "Deduplicating songs, playlists, and history...",
+                    percent = 30,
+                    indeterminate = true,
+                )
+                try {
+                    val summary = BackupMerger.mergeBackupInto(context, uri, database)
+                    val msg = summary.toReadableMessage()
+                    _backupEvent.tryEmit(msg)
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                    }
+                } catch (e: Exception) {
+                    reportException(e)
+                    val err = e.message ?: "Backup merge failed"
+                    _backupEvent.tryEmit(err)
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(context, err, Toast.LENGTH_LONG).show()
+                    }
+                } finally {
+                    _backupRestoreProgress.value = null
+                }
+            }
+        }
+
         fun backup(
             context: Context,
             uri: Uri,

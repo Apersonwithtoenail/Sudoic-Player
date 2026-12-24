@@ -84,12 +84,11 @@ internal fun MusicService.initializeAudioEffects(sessionId: Int): Boolean {
     releaseAudioEffectInstances()
     audioEffectsSessionId = sessionId
     // Software TenBandEqAudioProcessor handles 10-band EQ, preamp, volume boost, and soft limiting.
-    // Keep BassBoost and Virtualizer attached to the audio session when available.
-    bassBoost = createAudioEffect("BassBoost", sessionId) { BassBoost(0, sessionId) }
-    virtualizer = createAudioEffect("Virtualizer", sessionId) { Virtualizer(0, sessionId) }
+    // Do NOT attach platform BassBoost/Virtualizer unless the user explicitly enables them,
+    // as OEM MediaTek audiofx drivers can introduce static and muffled audio on idle sessions.
     eqCapabilities.value = SoftwareEqDefaults.capabilities
     applyEqSettingsToEffects(desiredEqSettings.value)
-    return bassBoost != null || virtualizer != null || eqProcessorByPlayer.isNotEmpty()
+    return eqProcessorByPlayer.isNotEmpty() || bassBoost != null || virtualizer != null
 }
 
 internal inline fun <T> MusicService.createAudioEffect(
@@ -133,14 +132,38 @@ internal fun MusicService.applyEqSettingsToEffects(settings: EqSettings) {
     equalizer?.let { eq -> runCatching { eq.enabled = false } }
     loudnessEnhancer?.let { le -> runCatching { le.enabled = false } }
 
-    // 2. Apply optional platform BassBoost & Virtualizer effects.
-    bassBoost?.let { bb ->
-        runCatching { bb.enabled = settings.bassBoostEnabled }
-        runCatching { bb.setStrength(settings.bassBoostStrength.toShort()) }
+    // 2. Lazily attach optional platform BassBoost & Virtualizer ONLY when explicitly enabled.
+    val sessionId = audioEffectsSessionId ?: 0
+    if (settings.bassBoostEnabled && sessionId > 0) {
+        if (bassBoost == null) {
+            bassBoost = createAudioEffect("BassBoost", sessionId) { BassBoost(0, sessionId) }
+        }
+        bassBoost?.let { bb ->
+            runCatching { bb.enabled = true }
+            runCatching { bb.setStrength(settings.bassBoostStrength.toShort()) }
+        }
+    } else {
+        bassBoost?.let { bb ->
+            runCatching { bb.enabled = false }
+            runCatching { bb.release() }
+        }
+        bassBoost = null
     }
-    virtualizer?.let { v ->
-        runCatching { v.enabled = settings.virtualizerEnabled }
-        runCatching { v.setStrength(settings.virtualizerStrength.toShort()) }
+
+    if (settings.virtualizerEnabled && sessionId > 0) {
+        if (virtualizer == null) {
+            virtualizer = createAudioEffect("Virtualizer", sessionId) { Virtualizer(0, sessionId) }
+        }
+        virtualizer?.let { v ->
+            runCatching { v.enabled = true }
+            runCatching { v.setStrength(settings.virtualizerStrength.toShort()) }
+        }
+    } else {
+        virtualizer?.let { v ->
+            runCatching { v.enabled = false }
+            runCatching { v.release() }
+        }
+        virtualizer = null
     }
 }
 

@@ -179,6 +179,13 @@ fun BackupAndRestore(
     val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    val mergeBackupLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) {
+                viewModel.mergeBackup(context, uri)
+            }
+        }
+
     LaunchedEffect(Unit) {
         viewModel.backupEvent.collect { message ->
             snackbarHostState.showSnackbar(message)
@@ -283,6 +290,15 @@ fun BackupAndRestore(
                         description = stringResource(R.string.restore_select_backup),
                         icon = { Icon(painterResource(R.drawable.restore), null) },
                         onClick = { restoreLauncher.launch(arrayOf("application/octet-stream", "application/zip")) },
+                    )
+                }
+
+                item {
+                    PreferenceEntry(
+                        title = { Text("Merge Yuma / InterTune backup") },
+                        description = "Smartly merge songs, playlists & history with zero duplicates",
+                        icon = { Icon(painterResource(R.drawable.playlist_import), null) },
+                        onClick = { mergeBackupLauncher.launch(arrayOf("application/octet-stream", "application/zip", "*/*")) },
                     )
                 }
 

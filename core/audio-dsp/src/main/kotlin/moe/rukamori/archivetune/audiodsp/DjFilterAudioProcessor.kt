@@ -106,6 +106,16 @@ class DjFilterAudioProcessor : BaseAudioProcessor() {
             return
         }
 
+        if (isBypassed || !inputBuffer.isDirect) {
+            if (inputBuffer.hasRemaining()) {
+                val output = replaceOutputBuffer(inputBuffer.remaining())
+                output.order(ByteOrder.nativeOrder())
+                output.put(inputBuffer)
+                output.flip()
+            }
+            return
+        }
+
         val bytesPerSample = if (encoding == C.ENCODING_PCM_FLOAT) 4 else 2
         val frames = inputBuffer.remaining() / (bytesPerSample * channelCount)
         if (frames == 0) return
@@ -129,7 +139,7 @@ class DjFilterAudioProcessor : BaseAudioProcessor() {
             nativeFilterState
         )
 
-        inputBuffer.position(inputBuffer.limit())
+        inputBuffer.position(inputBuffer.position() + frames * bytesPerSample * channelCount)
         output.position(output.position() + frames * bytesPerSample * channelCount)
         output.flip()
     }

@@ -29,8 +29,9 @@ namespace yuma::dsp {
 
         inline double Process(const double* c, double in) {
             double out = c[0] * in + c[1] * x1 + c[2] * x2 - c[3] * y1 - c[4] * y2;
+            if (!std::isfinite(out) || std::abs(out) < 1e-18) out = 0.0;
             x2 = x1;
-            x1 = in;
+            x1 = std::isfinite(in) ? in : 0.0;
             y2 = y1;
             y1 = out;
             return out;
@@ -98,10 +99,17 @@ Java_moe_rukamori_archivetune_audiodsp_DjFilterAudioProcessor_processDirectBuffe
         jdouble gain,
         jdoubleArray filter_state_array
 ) {
-    auto* in_bytes = static_cast<const uint8_t*>(env->GetDirectBufferAddress(input_buf)) + input_pos;
-    auto* out_bytes = static_cast<uint8_t*>(env->GetDirectBufferAddress(output_buf)) + output_pos;
+    if (frames <= 0 || channels <= 0 || sample_rate <= 0) return;
+
+    void* in_addr = env->GetDirectBufferAddress(input_buf);
+    void* out_addr = env->GetDirectBufferAddress(output_buf);
+    if (!in_addr || !out_addr) return;
+
+    auto* in_bytes = static_cast<const uint8_t*>(in_addr) + input_pos;
+    auto* out_bytes = static_cast<uint8_t*>(out_addr) + output_pos;
 
     jdouble* state_ptr = env->GetDoubleArrayElements(filter_state_array, nullptr);
+    if (!state_ptr) return;
 
     double lp_coeff[5], hp_coeff[5], shelf_coeff[5];
     const bool filtering = cutoff_hz < 20000.0;
