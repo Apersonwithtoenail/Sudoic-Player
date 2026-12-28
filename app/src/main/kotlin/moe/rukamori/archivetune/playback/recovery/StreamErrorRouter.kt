@@ -213,9 +213,14 @@ class StreamErrorRouter(
         val nextWindowIndex = playerActions.nextMediaItemIndex
 
         if (nextErr <= MAX_CONSECUTIVE_ERR && nextWindowIndex != C.INDEX_UNSET) {
+            val shouldResume = playerActions.playWhenReady
             playerActions.seekTo(nextWindowIndex, C.TIME_UNSET)
             playerActions.prepare()
-            playerActions.play()
+            if (shouldResume) {
+                playerActions.play()
+            } else {
+                playerActions.pause()
+            }
             return
         }
 

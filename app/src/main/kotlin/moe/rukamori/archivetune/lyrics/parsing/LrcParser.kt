@@ -134,6 +134,7 @@ object LrcParser {
             lyrics
                 .replace("\uFEFF", "")
                 .replace(INVISIBLE_CHARS_REGEX, "")
+                .replace(Regex("""\[offset:\s*\]""", RegexOption.IGNORE_CASE), "")
                 .trim { it.isWhitespace() || it == NBSP }
 
         val unwrapped = stripCodeFence(raw)
