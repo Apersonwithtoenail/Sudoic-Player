@@ -88,6 +88,7 @@ import moe.rukamori.archivetune.constants.MaxCanvasCacheSizeKey
 import moe.rukamori.archivetune.constants.MaxImageCacheSizeKey
 import moe.rukamori.archivetune.constants.MaxSongCacheSizeKey
 import moe.rukamori.archivetune.constants.DownloadOnWifiOnlyKey
+import moe.rukamori.archivetune.constants.FlacOnlyModeKey
 import moe.rukamori.archivetune.constants.PreventFakeLosslessExportKey
 import moe.rukamori.archivetune.constants.SudoicAutoTagExportsKey
 import moe.rukamori.archivetune.constants.SmartTrimmerKey
@@ -211,6 +212,11 @@ fun StorageSettings(
         rememberPreference(
             key = PreventFakeLosslessExportKey,
             defaultValue = true,
+        )
+    val (flacOnlyMode, onFlacOnlyModeChange) =
+        rememberPreference(
+            key = FlacOnlyModeKey,
+            defaultValue = false,
         )
     val (autoTagExports, onAutoTagExportsChange) =
         rememberPreference(
@@ -388,6 +394,14 @@ fun StorageSettings(
                         description = "Keep lossy YouTube Music downloads in Original format instead of inflating them into huge fake FLAC/WAV files",
                         checked = preventFakeLossless,
                         onCheckedChange = onPreventFakeLosslessChange,
+                    )
+                }
+                item {
+                    SwitchPreference(
+                        title = { Text("FLAC-only export mode") },
+                        description = "Refuse lossy fallback when exporting downloads to Music/Sudoic/ (only keep true lossless FLAC sources)",
+                        checked = flacOnlyMode,
+                        onCheckedChange = onFlacOnlyModeChange,
                     )
                 }
                 item {

@@ -45,6 +45,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.rukamori.archivetune.constants.AudioQuality
 import moe.rukamori.archivetune.constants.DownloadOnWifiOnlyKey
+import moe.rukamori.archivetune.constants.FlacOnlyModeKey
 import moe.rukamori.archivetune.constants.PreventFakeLosslessExportKey
 import moe.rukamori.archivetune.constants.SudoicAutoTagExportsKey
 import moe.rukamori.archivetune.constants.SudoicDownloadFormat
@@ -378,7 +379,17 @@ class DownloadUtil
                     val desiredFormat = SudoicDownloadFormat.entries.firstOrNull { it.name == formatName }
                         ?: SudoicDownloadFormat.ORIGINAL
                     val preventFakeLossless = prefs[PreventFakeLosslessExportKey] ?: true
+                    val flacOnlyMode = prefs[FlacOnlyModeKey] ?: false
                     val autoTagExports = prefs[SudoicAutoTagExportsKey] ?: true
+                    if (flacOnlyMode) {
+                        val fmt = runCatching { database.format(mediaId).first() }.getOrNull()
+                        val mime = fmt?.mimeType.orEmpty().lowercase()
+                        val isLosslessSource = mime.contains("flac") || mime.contains("wav") || mime.contains("alac")
+                        if (!isLosslessSource) {
+                            Timber.i("Skipping export for %s: FLAC-only mode active (source=%s)", mediaId, mime.ifBlank { "unknown" })
+                            return@runCatching
+                        }
+                    }
                     val cachedLyrics =
                         if (autoTagExports) {
                             runCatching { database.lyrics(mediaId).first()?.lyrics }
@@ -395,7 +406,7 @@ class DownloadUtil
                         artist = artist,
                         album = album,
                         desiredFormat = desiredFormat,
-                        preventFakeLossless = preventFakeLossless,
+                        preventFakeLossless = preventFakeLossless || flacOnlyMode,
                         artworkUrl = songWithArtists.song.thumbnailUrl,
                         lyrics = cachedLyrics,
                         embedCoverAndLyrics = autoTagExports,
