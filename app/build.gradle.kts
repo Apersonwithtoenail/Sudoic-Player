@@ -61,8 +61,8 @@ android {
     applicationId = "com.sudoic.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 37
-        versionName = "4.0.0"
+        versionCode = 38
+        versionName = "4.1.0"
 
         manifestPlaceholders["appName"] = "@string/app_name"
 

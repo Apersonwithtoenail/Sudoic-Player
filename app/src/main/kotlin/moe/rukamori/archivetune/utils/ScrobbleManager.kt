@@ -118,39 +118,48 @@ class ScrobbleManager(
 
     private fun scrobbleSong(metadata: MediaMetadata) {
         scope.launch {
-            LastFM
-                .scrobble(
-                    artist = metadata.artists.joinToString(", ") { artist -> artist.name },
-                    track = metadata.title,
-                    duration = metadata.duration,
-                    timestamp = songStartedAt,
-                    album = metadata.album?.title,
-                ).onSuccess {
-                    Timber
-                        .tag(
-                            "ScrobbleManager",
-                        ).d("Scrobbled: ${metadata.title} by ${metadata.artists.joinToString(", ") { artist -> artist.name }}")
-                }.onFailure { throwable ->
-                    if (throwable is CancellationException) throw throwable
-                    Timber.tag("ScrobbleManager").e(throwable, "Failed to scrobble: ${metadata.title}")
-                }
+            runCatching {
+                LastFM
+                    .scrobble(
+                        artist = metadata.artists.joinToString(", ") { artist -> artist.name },
+                        track = metadata.title,
+                        duration = metadata.duration,
+                        timestamp = songStartedAt,
+                        album = metadata.album?.title,
+                    ).onSuccess {
+                        Timber
+                            .tag("ScrobbleManager")
+                            .d("Scrobbled: ${metadata.title} by ${metadata.artists.joinToString(", ") { artist -> artist.name }}")
+                    }.onFailure { throwable ->
+                        if (throwable is CancellationException) throw throwable
+                        Timber.tag("ScrobbleManager").e(throwable, "Failed to scrobble: ${metadata.title}")
+                    }
+            }.onFailure { throwable ->
+                if (throwable is CancellationException) throw throwable
+                Timber.tag("ScrobbleManager").w(throwable, "Scrobble skipped safely (e.g. full storage)")
+            }
         }
     }
 
     private fun updateNowPlaying(metadata: MediaMetadata) {
         scope.launch {
-            LastFM
-                .updateNowPlaying(
-                    artist = metadata.artists.joinToString(", ") { artist -> artist.name },
-                    track = metadata.title,
-                    album = metadata.album?.title,
-                    duration = metadata.duration,
-                ).onSuccess {
-                    Timber.tag("ScrobbleManager").d("Updated now playing: ${metadata.title}")
-                }.onFailure { throwable ->
-                    if (throwable is CancellationException) throw throwable
-                    Timber.tag("ScrobbleManager").e(throwable, "Failed to update now playing: ${metadata.title}")
-                }
+            runCatching {
+                LastFM
+                    .updateNowPlaying(
+                        artist = metadata.artists.joinToString(", ") { artist -> artist.name },
+                        track = metadata.title,
+                        album = metadata.album?.title,
+                        duration = metadata.duration,
+                    ).onSuccess {
+                        Timber.tag("ScrobbleManager").d("Updated now playing: ${metadata.title}")
+                    }.onFailure { throwable ->
+                        if (throwable is CancellationException) throw throwable
+                        Timber.tag("ScrobbleManager").e(throwable, "Failed to update now playing: ${metadata.title}")
+                    }
+            }.onFailure { throwable ->
+                if (throwable is CancellationException) throw throwable
+                Timber.tag("ScrobbleManager").w(throwable, "Now playing update skipped safely")
+            }
         }
     }
 
