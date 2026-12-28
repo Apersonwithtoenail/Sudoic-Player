@@ -60,7 +60,7 @@ class QueueStateHolder(
         val player = audioPlayerProvider() ?: return
         val timeline = player.currentTimeline
         if (timeline.isEmpty) {
-            if (windowUid is Int) {
+            if (windowUid is Int && windowUid in 0 until player.mediaItemCount) {
                 player.seekToDefaultPosition(windowUid)
                 player.playWhenReady = true
             }
@@ -70,8 +70,10 @@ class QueueStateHolder(
         for (i in 0 until timeline.windowCount) {
             val w = timeline.getWindow(i, window)
             if (w.uid == windowUid || matchesQueueKey(w, windowUid)) {
-                player.seekToDefaultPosition(i)
-                player.playWhenReady = true
+                if (i in 0 until player.mediaItemCount) {
+                    player.seekToDefaultPosition(i)
+                    player.playWhenReady = true
+                }
                 return
             }
         }
@@ -81,7 +83,7 @@ class QueueStateHolder(
         val player = audioPlayerProvider() ?: return
         val timeline = player.currentTimeline
         if (timeline.isEmpty) {
-            if (windowUid is Int) {
+            if (windowUid is Int && windowUid in 0 until player.mediaItemCount) {
                 player.removeMediaItem(windowUid)
             }
             return
