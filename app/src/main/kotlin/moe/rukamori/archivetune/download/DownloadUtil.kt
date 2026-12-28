@@ -252,7 +252,19 @@ class DownloadUtil
                                 }
                             }
                             if (download.state == Download.STATE_COMPLETED) {
-                                exportCachedSongToMediaStore(download.request.id)
+                                val isComplete =
+                                    download.bytesDownloaded > 0L &&
+                                        (download.contentLength <= 0L || download.bytesDownloaded >= download.contentLength)
+                                if (isComplete) {
+                                    exportCachedSongToMediaStore(download.request.id)
+                                } else {
+                                    Timber.w(
+                                        "Skipping export for %s: incomplete download (%d / %d bytes)",
+                                        download.request.id,
+                                        download.bytesDownloaded,
+                                        download.contentLength,
+                                    )
+                                }
                             } else if (download.state == Download.STATE_FAILED) {
                                 val message = finalException?.message.orEmpty()
                                 val isStorageFull =

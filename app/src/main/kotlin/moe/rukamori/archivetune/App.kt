@@ -109,6 +109,11 @@ class App :
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
+        if (level >= TRIM_MEMORY_RUNNING_LOW || level >= TRIM_MEMORY_BACKGROUND) {
+            runCatching {
+                SingletonImageLoader.get(this).memoryCache?.trimToSize(0)
+            }
+        }
     }
 
     private fun initializeCriticalSync() {
