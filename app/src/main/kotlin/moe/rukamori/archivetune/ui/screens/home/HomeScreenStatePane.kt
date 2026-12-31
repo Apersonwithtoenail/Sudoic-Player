@@ -39,6 +39,8 @@ internal fun HomeStatePane(
     @StringRes actionResId: Int? = null,
     showLoadingIndicator: Boolean = false,
     onAction: (() -> Unit)? = null,
+    secondaryActionLabel: String? = null,
+    onSecondaryAction: (() -> Unit)? = null,
 ) {
     Box(
         contentAlignment = Alignment.Center,
@@ -74,6 +76,12 @@ internal fun HomeStatePane(
                     Spacer(Modifier.height(20.dp))
                     FilledTonalButton(onClick = onAction) {
                         Text(stringResource(actionResId))
+                    }
+                }
+                if (!secondaryActionLabel.isNullOrBlank() && onSecondaryAction != null) {
+                    Spacer(Modifier.height(10.dp))
+                    androidx.compose.material3.OutlinedButton(onClick = onSecondaryAction) {
+                        Text(secondaryActionLabel)
                     }
                 }
             }
