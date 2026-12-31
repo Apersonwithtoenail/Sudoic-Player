@@ -125,15 +125,35 @@ fun sendAddMissingDownloads(
 fun sendRemoveDownloads(
     context: Context,
     songIds: List<String>,
+    skipCompletedIds: Set<String> = emptySet(),
 ) {
-    songIds.distinct().forEach { songId ->
-        DownloadService.sendRemoveDownload(
-            context,
-            ExoDownloadService::class.java,
-            songId,
-            false,
-        )
-    }
+    songIds
+        .distinct()
+        .filterNot { it in skipCompletedIds }
+        .forEach { songId ->
+            DownloadService.sendRemoveDownload(
+                context,
+                ExoDownloadService::class.java,
+                songId,
+                false,
+            )
+        }
+}
+
+fun sendCancelIncompleteDownloads(
+    context: Context,
+    songIds: List<String>,
+    downloads: Map<String, Download>,
+) {
+    val completedIds =
+        downloads
+            .filterValues { it.state == Download.STATE_COMPLETED }
+            .keys
+    sendRemoveDownloads(
+        context = context,
+        songIds = songIds,
+        skipCompletedIds = completedIds,
+    )
 }
 
 fun sendPauseDownloads(
